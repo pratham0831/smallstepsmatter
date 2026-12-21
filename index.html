@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Shelf</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#3b2a1d">
+<meta name="theme-color" content="#f7f1fb">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js"></script>
 <script src="quotes.js"></script>
@@ -314,6 +314,89 @@ button:disabled{opacity:.55;cursor:not-allowed}
 </style>
 
 <style>#dev-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;width:100%}#developer .panel h3{margin:0 0 8px;font-size:1rem}#developer .panel p{overflow-wrap:anywhere}</style>
+
+<style id="shelf-pastel-v1">
+/* Soft light / pastel theme — overrides the dark desk theme above */
+:root{
+  --ink:#352f4a;
+  --acc:#7a5fd0;
+  --acc-dk:#5f45b3;
+  --cream:#352f4a;
+  --cream2:rgba(53,47,74,.68);
+  --glass:rgba(255,255,255,.72);
+  --glass-line:rgba(100,80,150,.18);
+  --wow:#e3a42f;
+  --hurt:#e2604d;
+  --learn:#4fae7b;
+  color-scheme:light;
+}
+body{background:#f7f1fb;color:var(--ink)}
+.desk{
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 8%,#ffe3ec 0,transparent 70%),
+    radial-gradient(ellipse 55% 50% at 88% 12%,#dfe9ff 0,transparent 70%),
+    radial-gradient(ellipse 60% 55% at 85% 92%,#d9f5e6 0,transparent 70%),
+    radial-gradient(ellipse 55% 50% at 10% 90%,#fff0d6 0,transparent 70%),
+    linear-gradient(160deg,#f6effc,#eef3fd 55%,#f9f1f5)!important;
+}
+.desk::after{background:none!important}
+.mat,.cork,.pencil{display:none!important}
+
+h1{text-shadow:none;color:var(--ink)}
+.sync,#flag>h2,#topv,#subs{text-shadow:none}
+.sync{color:var(--ink)!important;background:rgba(255,255,255,.7);border:1px solid var(--glass-line)}
+
+.top{background:rgba(255,255,255,.7);border-color:rgba(100,80,150,.14);box-shadow:0 8px 24px rgba(110,90,160,.12)}
+nav button:hover{background:rgba(122,95,208,.09);border-color:var(--glass-line);color:var(--ink)}
+nav button[aria-current="page"]{color:#fff;background:var(--acc);border-color:var(--acc)}
+.side{background:var(--acc);color:#fff}
+
+.panel,.tile{
+  background:rgba(255,255,255,.7)!important;
+  border:1px solid rgba(100,80,150,.14)!important;
+  box-shadow:0 10px 30px rgba(110,90,160,.13),inset 0 1px rgba(255,255,255,.8)!important;
+}
+.panel h2,#flag>h2{color:var(--acc-dk)}
+.whatp{color:var(--acc-dk)}
+.ico{box-shadow:0 4px 12px rgba(110,90,160,.22)}
+
+input,textarea,select{color:var(--ink);background:rgba(255,255,255,.8);border-color:rgba(100,80,150,.22)}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);background:#fff}
+input::placeholder,textarea::placeholder{color:rgba(53,47,74,.42)}
+input[type=date]{color-scheme:light}
+.err{color:#c2412d}
+
+.btn{background:var(--acc);color:#fff;box-shadow:0 6px 16px rgba(122,95,208,.28)}
+.btn:hover{box-shadow:0 9px 20px rgba(122,95,208,.34)}
+.lk:hover{color:var(--acc-dk);background:rgba(122,95,208,.08)}
+.chip:hover{border-color:var(--acc);background:rgba(122,95,208,.08)}
+.chip[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.cal-d{background:rgba(122,95,208,.07)}
+.cal-d:hover{border-color:var(--acc);background:rgba(122,95,208,.14)}
+.cal-d.sel{background:var(--acc);color:#fff}
+.streak{background:var(--acc);color:#fff}
+.entry{background:rgba(255,255,255,.55);border-color:rgba(100,80,150,.12)}
+.track{background:rgba(122,95,208,.14)}
+.fill{background:var(--acc)}
+:focus-visible{outline-color:var(--acc)!important}
+button:disabled{opacity:.5}
+
+.hang .card{
+  background:linear-gradient(135deg,#ffffff,#f1eafc);
+  color:var(--ink);
+  box-shadow:0 18px 40px rgba(110,90,160,.2);
+}
+.ha{color:rgba(53,47,74,.62)}
+.hang .pin{background:radial-gradient(circle at 35% 30%,#d9c8ff,#8f74dc);box-shadow:0 3px 6px rgba(80,60,140,.35)}
+
+@media(hover:hover){
+  .tile:hover{border-color:rgba(122,95,208,.45)!important;box-shadow:0 16px 36px rgba(110,90,160,.2)!important}
+}
+@media(max-width:700px){
+  nav{background:rgba(255,255,255,.96);border-color:var(--glass-line)}
+  .menu{color:var(--ink)}
+}
+</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
