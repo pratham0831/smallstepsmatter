@@ -153,6 +153,9 @@ details summary{min-height:44px;display:flex;align-items:center}
 @media (max-width:700px){.mat{left:6%}.cork{left:40%;top:40%}}
 .gt{width:100%;border-collapse:collapse;margin-bottom:10px;table-layout:fixed}.gt th{font-size:.72rem;text-transform:uppercase;text-align:left;padding:6px 3px;border-bottom:2px solid var(--cream)}.gt td{padding:4px 3px;border-bottom:1px solid var(--glass-line)}.gt th:first-child{width:38%}.gt th:last-child{width:34px}.gt input{width:100%;padding:8px 6px}
 .gres{text-align:center;margin-top:16px}#gnum{font-size:clamp(3rem,14vw,5.5rem);font-weight:700;line-height:1}#gbar{height:12px;border-radius:9px;background:var(--glass-line);overflow:hidden;margin:12px 0}#gfill{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef6b57,#f2b84b,#8fd3a8);transition:width .5s}#gres{font-size:1.25rem;font-weight:700}
+
+/* Private developer analytics */
+#admin .admin-head{margin-bottom:14px}.admin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.admin-metric{margin:0!important;padding:16px!important}.admin-metric strong{display:block;font-size:1.8rem;line-height:1.2}.admin-table-wrap{overflow-x:auto}.admin-table{width:100%;border-collapse:collapse;text-align:left}.admin-table th,.admin-table td{padding:10px 12px;border-bottom:1px solid var(--glass-line);white-space:nowrap}.admin-table th{color:var(--cream2);font-size:.82rem}.admin-day{display:grid;grid-template-columns:58px 1fr 36px;align-items:center;gap:10px;margin:8px 0}.admin-track{height:9px;border-radius:99px;background:rgba(244,234,216,.12);overflow:hidden}.admin-fill{display:block;height:100%;border-radius:99px;background:var(--learn)}@media(max-width:600px){.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-metric strong{font-size:1.45rem}}
 </style>
 <style>@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,500;1,800&display=swap");
 .panel h2,#flag>h2,#hq,.quote{font-family:Fraunces,Georgia,serif;font-style:italic}
@@ -399,6 +402,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <div class="panel" id="look"></div>
 </section>
 
+<section id="admin" hidden>
+<div class="panel admin-head"><p class="tag">PRIVATE · DEVELOPER VIEW</p><h2>Shelf analytics</h2><p class="lbl">Registered account activity only. Refresh to load the latest figures.</p><button class="btn" id="admin-refresh" type="button">Refresh analytics</button><p class="lbl" id="admin-status" role="status"></p></div>
+<div class="admin-metrics" id="admin-metrics"></div>
+<div class="panel" style="margin:14px 0"><h2>Daily page views · 30 days</h2><div id="admin-daily"></div></div>
+<div class="panel" style="margin:14px 0"><h2>Registered accounts</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Username</th><th>Logins</th><th>Last login</th></tr></thead><tbody id="admin-users"></tbody></table></div></div>
+<div class="panel" style="margin:14px 0"><h2>Recent logins</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Username</th><th>Logged in</th></tr></thead><tbody id="admin-logins"></tbody></table></div></div>
+<p class="lbl">Login history starts when analytics is enabled. Page views are recorded for signed-in accounts; guest activity is not included.</p>
+</section>
 <section id="util" hidden>
 <div class="chips" id="subs" role="group" aria-label="Fun subsections"></div>
 <div id="sub-do">
@@ -511,6 +522,7 @@ function gateInit(){
 var GUEST="";try{if(sessionStorage.getItem("shelf-upgrade")&&USER&&!(acc()[USER]||{}).t){GUEST=USER;USER="";}sessionStorage.removeItem("shelf-upgrade");}catch(e){}
 if(!USER){gateInit();return;}
 if(!(acc()[USER]||{}).t){var su=h("button",null,"Sign up (keep my data)");su.type="button";su.addEventListener("click",function(){try{sessionStorage.setItem("shelf-upgrade","1");}catch(e){}location.reload();});$("nav").appendChild(su);}
+if(USER==="prathamatic"&&(acc()[USER]||{}).t){var ab=h("button",null,"Developer");ab.type="button";ab.dataset.go="admin";ab.addEventListener("click",function(){show("admin");});$("nav").insertBefore(ab,$("logout"));}
 $("logout").textContent="Log out ("+USER+")";
 $("logout").addEventListener("click",function(){if(!window.confirm("Are you sure you want to log out?"))return;var a=acc(),x=a[USER];if(x&&x.t){rpc("shelf_logout",{t:x.t}).catch(function(){});delete a[USER];setAcc(a);}endSession();location.reload();});
 function load(k,d){try{var s=localStorage.getItem(K(k));if(!s)return d;var v=JSON.parse(s);return Array.isArray(v)===Array.isArray(d)&&v?v:d;}catch(e){return d;}}
@@ -525,7 +537,7 @@ var CATS=[{k:"wow",l:"Wow",c:"var(--wow)"},{k:"hurt",l:"It hurt",c:"var(--hurt)"
 function cat(k){return CATS.filter(function(c){return c.k===k;})[0]||CATS[0];}
 /* ---------- navigation ---------- */
 var VIEW="links",SUBV="do";
-var VIEWS=["flag","links","diary","grades","pep","util","stats"];
+var VIEWS=["flag","links","diary","grades","pep","util","stats","admin"];
 function show(n){
   if(VIEWS.indexOf(n)<0)n="links";
   VIEWS.forEach(function(v){$(v).hidden=v!==n;});
@@ -534,10 +546,12 @@ function show(n){
   VIEW=n;hang();
   var hg=document.querySelector(".hang"),mk=$("qmark");
   if(!mk){mk=h("span");mk.id="qmark";hg.parentNode.insertBefore(mk,hg);}
-  var low={flag:1,grades:1,util:1},side={links:"left",flag:"center",diary:"right",grades:"right",pep:"center",util:"left",stats:"right"}[n];
+  var low={flag:1,grades:1,util:1},side={links:"left",flag:"center",diary:"right",grades:"right",pep:"center",util:"left",stats:"right",admin:"center"}[n];
   if(low[n])document.querySelector("main").appendChild(hg);else mk.parentNode.insertBefore(hg,mk.nextSibling);
   hg.style.maxWidth="620px";hg.style.margin=side==="left"?"26px auto 26px 0":side==="right"?"26px 0 26px auto":"26px auto";
   if(n==="stats")renderStats();
+  if(n==="admin")renderAdmin();
+  else trackShelfPage(n);
 }
 document.querySelectorAll("nav button[data-go]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.go);});});
 /* ---------- mobile menu ---------- */
@@ -767,7 +781,8 @@ setInterval(function(){if(ps.cur&&Date.now()-ps.at>=ps.every*60000)shuffle();ren
 $("imf").addEventListener("submit",function(e){
   e.preventDefault();var have={},add=0,dup=0;
   pool().forEach(function(q){have[q.x.toLowerCase()]=1;});
-  $("imx").value.split(/\r?\n/).forEach(function(line){
+  $("imx").value.split(/\r?
+/).forEach(function(line){
     line=line.trim().replace(/^\d+[.)]\s+/,"");if(line.length<4||mine.length>=3000)return;
     var x=line,a="",m=line.match(/^(.+?)\s+(?:\||—|–|-)\s+([^|—–]{2,60})$/);
     if(m){x=m[1];a=m[2].trim();}
@@ -778,7 +793,22 @@ $("imf").addEventListener("submit",function(e){
   $("imerr").textContent=add?"Added "+add+(add===1?" quote":" quotes")+(dup?" ("+dup+" duplicates skipped).":"."):"No new quotes found. Paste one quote per line.";
 });
 /* ---------- sync ---------- */
-var TOKEN=(acc()[USER]||{}).t,ready=false,tm={};
+var TOKEN=(acc()[USER]||{}).t,ready=false,tm={},lastShelfPage="";
+function trackShelfPage(page){if(!TOKEN||!page||page==="admin"||lastShelfPage===page)return;lastShelfPage=page;rpc("shelf_track_page",{t:TOKEN,page:"/"+page}).catch(function(){lastShelfPage="";});}
+function formatAdminDate(v){if(!v)return "—";var d=new Date(v);return isNaN(d.getTime())?"—":d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});}
+function renderAdmin(){
+  var status=$("admin-status");if(!TOKEN||USER!=="prathamatic"){status.textContent="Not authorized.";return;}
+  status.textContent="Loading…";$("admin-refresh").disabled=true;
+  rpc("shelf_admin_overview",{t:TOKEN}).then(function(d){
+    var metrics=[["Registered users",d.registered_users],["Total logins",d.total_logins],["Logins today",d.logins_today],["Active accounts today",d.active_users_today],["Page views today",d.visits_today],["Total page views",d.total_page_views]];
+    var box=$("admin-metrics");box.innerHTML="";metrics.forEach(function(m){var c=h("div","panel admin-metric");c.appendChild(h("p","lbl",m[0]));c.appendChild(h("strong","",String(m[1]??0)));box.appendChild(c);});
+    var users=$("admin-users");users.innerHTML="";(d.users||[]).forEach(function(u){var tr=document.createElement("tr");[u.username,u.login_count,formatAdminDate(u.last_login)].forEach(function(v){var td=document.createElement("td");td.textContent=String(v??"—");tr.appendChild(td);});users.appendChild(tr);});
+    var logs=$("admin-logins");logs.innerHTML="";(d.recent_logins||[]).forEach(function(v){var tr=document.createElement("tr");[v.username,formatAdminDate(v.logged_in_at)].forEach(function(x){var td=document.createElement("td");td.textContent=String(x??"—");tr.appendChild(td);});logs.appendChild(tr);});
+    var daily=$("admin-daily");daily.innerHTML="";var days=d.daily_visits||[],max=Math.max(1,...days.map(function(x){return Number(x.views)||0;}));if(!days.length)daily.appendChild(h("p","lbl","No page views recorded yet."));
+    days.slice().reverse().forEach(function(x){var row=h("div","admin-day"),lab=h("span","lbl",new Date(x.day+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})),track=h("div","admin-track"),fill=h("span","admin-fill"),num=h("span","lbl",String(x.views));fill.style.width=Math.max(2,(Number(x.views)/max)*100)+"%";track.appendChild(fill);row.appendChild(lab);row.appendChild(track);row.appendChild(num);daily.appendChild(row);});status.textContent="Updated just now.";
+  }).catch(function(e){status.textContent=e.message.indexOf("not authorized")>=0?"This account is not authorized.":"Couldn’t load analytics. Check the database migration and try again.";}).finally(function(){$("admin-refresh").disabled=false;});
+}
+$("admin-refresh").addEventListener("click",renderAdmin);
 var extra=load("shelf-extra",{});
 var DOCS={state:{get:function(){return{sites:sites,visits:visits,moments:moments,extra:extra};},set:function(d){if(d.extra){extra=d.extra;ls("shelf-extra",extra);}if(Array.isArray(d.sites)){sites=d.sites;ls("qr-shelf-sites",sites);}if(Array.isArray(d.visits)){visits=d.visits;ls("shelf-visits",visits);}if(Array.isArray(d.moments)){moments=d.moments;ls("shelf-diary",moments);}}},quotes:{get:function(){return{mine:mine};},set:function(d){if(Array.isArray(d.mine)){mine=d.mine;ls("shelf-pepq",mine);}}}};
 function setSync(t){$("sync").textContent=t;}
@@ -802,7 +832,7 @@ function pull(){
       if(c&&c.updated>upd(n)){DOCS[n].set(c.data);try{localStorage.setItem(K("shelf-upd-"+n),String(c.updated));}catch(e){}changed=true;}
       else if(!c||upd(n)>c.updated)push(n,upd(n)||Date.now());
     });
-    if(changed)renderAll();setSync("Synced across your devices.");
+    if(changed)renderAll();setSync("Synced across your devices.");trackShelfPage(VIEW);
   }).catch(fail);
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden)pull();});
