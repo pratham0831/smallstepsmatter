@@ -173,7 +173,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="top">
 <p class="tag">Made for links. Built for days.</p>
 <button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span class="mi" aria-hidden="true"></span>Menu</button>
-<nav id="nav" aria-label="Sections"><button type="button" data-go="links">Links</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="stats">Stats</button><button type="button" data-go="pep">Pep Talk</button><button type="button" id="logout">Log out</button></nav>
+<nav id="nav" aria-label="Sections"><button type="button" data-go="links">Links</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="stats">Stats</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" id="logout">Log out</button></nav>
 </div>
 <h1>SHELF</h1>
 <div class="hang" aria-live="polite"><span class="pin" aria-hidden="true"></span><svg class="strings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L14 100M50 0L86 100" stroke="rgba(244,234,216,.75)" stroke-width="1.6" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="card"><p class="hq" id="hq"></p><p class="ha" id="ha"></p></div></div>
@@ -221,6 +221,15 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="panel" id="look"></div>
 </section>
 
+<section id="util" hidden>
+<div class="panel" style="margin-bottom:14px"><h2>Panic button</h2><button class="btn" id="pan" type="button">I’m having a bad day</button><div id="panout"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Mood weather</h2><p class="quote" id="mood"></p></div>
+<div class="panel" style="margin-bottom:14px"><h2>Focus mat</h2><p class="quote" id="plant">🌱 25:00</p><button class="btn" id="foc" type="button">Start focusing</button><p class="lbl" id="grown"></p></div>
+<div class="panel" style="margin-bottom:14px"><h2>Spin my break</h2><p class="quote" id="spin">🎡</p><button class="btn" id="spb" type="button">Spin</button></div>
+<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><button class="btn">Add</button></form><div id="exl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Brain dump</h2><form id="nof"><input id="nox" placeholder="Random thought" aria-label="Thought" maxlength="200" required><button class="btn">Stick it</button></form><div id="nol"></div></div>
+</section>
 <section id="pep" hidden>
 <div class="panel hero">
 <p class="quote" id="pq"></p><p class="qa" id="pa"></p>
@@ -268,7 +277,7 @@ function rpc(fn,args){
   if(!CFG.url||!CFG.key)return Promise.reject(new Error("setup"));
   return fetch(CFG.url.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify(args)}).then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;});});
 }
-var KEYS=["qr-shelf-sites","shelf-visits","shelf-diary","shelf-pepq","shelf-pep","shelf-upd-state","shelf-upd-quotes"];
+var KEYS=["shelf-extra","qr-shelf-sites","shelf-visits","shelf-diary","shelf-pepq","shelf-pep","shelf-upd-state","shelf-upd-quotes"];
 function migrate(u){KEYS.forEach(function(k){try{var v=localStorage.getItem(k);if(v!==null){localStorage.setItem("u:"+u+":"+k,v);localStorage.removeItem(k);}}catch(e){}});}
 function enter(u,keep){try{sessionStorage.setItem("shelf-session",u);if(keep)localStorage.setItem("shelf-session",u);}catch(e){}location.reload();}
 function gateInit(){
@@ -322,7 +331,7 @@ $("logout").textContent="Log out ("+USER+")";
 $("logout").addEventListener("click",function(){if(!window.confirm("Are you sure you want to log out?"))return;var a=acc(),x=a[USER];if(x&&x.t){rpc("shelf_logout",{t:x.t}).catch(function(){});delete a[USER];setAcc(a);}endSession();location.reload();});
 function load(k,d){try{var s=localStorage.getItem(K(k));if(!s)return d;var v=JSON.parse(s);return Array.isArray(v)===Array.isArray(d)&&v?v:d;}catch(e){return d;}}
 function ls(k,v){try{localStorage.setItem(K(k),JSON.stringify(v));}catch(e){}}
-var MAP={"qr-shelf-sites":"state","shelf-visits":"state","shelf-diary":"state","shelf-pepq":"quotes"};
+var MAP={"qr-shelf-sites":"state","shelf-visits":"state","shelf-diary":"state","shelf-extra":"state","shelf-pepq":"quotes"};
 function save(k,v){ls(k,v);if(MAP[k])touch(MAP[k]);}
 function p2(n){return(n<10?"0":"")+n;}
 function dk(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
@@ -331,7 +340,7 @@ function chip(label,color,on,fn,count){var b=h("button","chip");b.type="button";
 var CATS=[{k:"wow",l:"Wow",c:"var(--wow)"},{k:"hurt",l:"It hurt",c:"var(--hurt)"},{k:"learn",l:"Learning",c:"var(--learn)"}];
 function cat(k){return CATS.filter(function(c){return c.k===k;})[0]||CATS[0];}
 /* ---------- navigation ---------- */
-var VIEWS=["links","diary","stats","pep"];
+var VIEWS=["links","diary","stats","pep","util"];
 function show(n){
   if(VIEWS.indexOf(n)<0)n="links";
   VIEWS.forEach(function(v){$(v).hidden=v!==n;});
@@ -565,7 +574,8 @@ $("imf").addEventListener("submit",function(e){
 });
 /* ---------- sync ---------- */
 var TOKEN=(acc()[USER]||{}).t,ready=false,tm={};
-var DOCS={state:{get:function(){return{sites:sites,visits:visits,moments:moments};},set:function(d){if(Array.isArray(d.sites)){sites=d.sites;ls("qr-shelf-sites",sites);}if(Array.isArray(d.visits)){visits=d.visits;ls("shelf-visits",visits);}if(Array.isArray(d.moments)){moments=d.moments;ls("shelf-diary",moments);}}},quotes:{get:function(){return{mine:mine};},set:function(d){if(Array.isArray(d.mine)){mine=d.mine;ls("shelf-pepq",mine);}}}};
+var extra=load("shelf-extra",{});
+var DOCS={state:{get:function(){return{sites:sites,visits:visits,moments:moments,extra:extra};},set:function(d){if(d.extra){extra=d.extra;ls("shelf-extra",extra);}if(Array.isArray(d.sites)){sites=d.sites;ls("qr-shelf-sites",sites);}if(Array.isArray(d.visits)){visits=d.visits;ls("shelf-visits",visits);}if(Array.isArray(d.moments)){moments=d.moments;ls("shelf-diary",moments);}}},quotes:{get:function(){return{mine:mine};},set:function(d){if(Array.isArray(d.mine)){mine=d.mine;ls("shelf-pepq",mine);}}}};
 function setSync(t){$("sync").textContent=t;}
 function upd(n){try{return parseInt(localStorage.getItem(K("shelf-upd-"+n))||"0",10)||0;}catch(e){return 0;}}
 function touch(n){var t=Date.now();try{localStorage.setItem(K("shelf-upd-"+n),String(t));}catch(e){}push(n,t);}
@@ -577,7 +587,7 @@ function push(n,t){
   if(!ready)return;clearTimeout(tm[n]);
   tm[n]=setTimeout(function(){rpc("shelf_push",{t:TOKEN,d:n,body:DOCS[n].get(),at:t}).then(function(){setSync("Synced across your devices.");}).catch(fail);},800);
 }
-function renderAll(){renderFolders();renderLinks();renderPep();diaryAll();if(!$("stats").hidden)renderStats();}
+function renderAll(){renderUtil();renderFolders();renderLinks();renderPep();diaryAll();if(!$("stats").hidden)renderStats();}
 function pull(){
   if(!TOKEN){setSync("Not synced yet. Use “Sign up (keep my data)” at the top.");return;}
   rpc("shelf_pull",{t:TOKEN}).then(function(all){
@@ -592,8 +602,51 @@ function pull(){
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden)pull();});
 window.addEventListener("online",pull);setInterval(function(){if(!document.hidden)pull();},30000);
+/* ---------- fun ---------- */
+function arr(k){return extra[k]||(extra[k]=[]);}
+function keepX(){save("shelf-extra",extra);renderUtil();}
+function rand1(a){return a[Math.floor(Math.random()*a.length)];}
+function items(id,list,text){
+  var box=$(id);box.innerHTML="";
+  list.forEach(function(x){var p=h("p",null,text(x)+" "),b=h("button","lk","Delete");b.type="button";b.addEventListener("click",function(){if(!window.confirm("Delete this?"))return;var a=id==="exl"?arr("exams"):id==="cpl"?arr("caps"):arr("notes");a.splice(a.indexOf(x),1);keepX();});p.appendChild(b);box.appendChild(p);});
+}
+function renderUtil(){
+  var today=dk(new Date()),week=Date.now()-7*864e5,c={wow:0,hurt:0,learn:0};
+  moments.forEach(function(m){if(m.t>week)c[m.c]++;});
+  $("mood").textContent=!(c.wow+c.hurt+c.learn)?"🌫️ No forecast yet. Write in your diary.":c.hurt>c.wow+c.learn?"⛈️ Stormy week. Go easy on yourself.":c.wow>=c.learn?"☀️ Sunny week!":"🌤️ Bright and learning.";
+  items("exl",arr("exams").slice().sort(function(a,b){return a.d<b.d?-1:1;}),function(x){var n=Math.round((Date.parse(x.d)-Date.parse(today))/864e5);return x.n+": "+(n>0?n+(n===1?" day left":" days left"):n===0?"today!":"done");});
+  items("cpl",arr("caps"),function(x){return x.d>today?"🔒 Opens on "+x.d:"💌 "+x.x;});
+  items("nol",arr("notes"),function(x){return"📌 "+x.x;});
+  $("grown").textContent="Plants grown: "+(extra.plants||0);
+}
+function onAdd(id,fn){$(id).addEventListener("submit",function(e){e.preventDefault();fn();this.reset();keepX();});}
+onAdd("exf",function(){arr("exams").push({n:$("exn").value.trim(),d:$("exd").value});});
+onAdd("cpf",function(){arr("caps").push({x:$("cpx").value.trim(),d:$("cpd").value});});
+onAdd("nof",function(){arr("notes").unshift({x:$("nox").value.trim()});});
+var tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);$("cpd").min=dk(tomorrow);
+$("pan").addEventListener("click",function(){
+  var w=moments.filter(function(m){return m.c==="wow";}).sort(function(){return Math.random()-.5;}).slice(0,3),o=$("panout");o.innerHTML="";
+  o.appendChild(h("p",null,"Breathe in slowly, and out again."));
+  if(!w.length)o.appendChild(h("p",null,"No Wow moments saved yet. Message someone you trust."));
+  w.forEach(function(m){o.appendChild(h("p",null,"✨ "+m.x));});
+});
+$("spb").addEventListener("click",function(){
+  var t=["Stretch for 2 minutes","Drink some water","Text a friend","Look outside for a minute","Tidy one thing","Dance to one song","Take a short walk"],n=0,b=this;b.disabled=true;
+  var i=setInterval(function(){$("spin").textContent=rand1(t);if(++n>15){clearInterval(i);b.disabled=false;}},100);
+});
+var ft=null;
+$("foc").addEventListener("click",function(){
+  var b=this;
+  if(ft){if(!window.confirm("Give up? Your plant will wilt."))return;clearInterval(ft);ft=null;$("plant").textContent="🥀 Wilted";b.textContent="Start focusing";return;}
+  var end=Date.now()+25*60000;b.textContent="Give up";
+  ft=setInterval(function(){
+    var l=Math.max(0,Math.ceil((end-Date.now())/1000));
+    $("plant").textContent=(l>1000?"🌱":l>500?"🌿":l?"🪴":"🌳")+" "+p2(Math.floor(l/60))+":"+p2(l%60);
+    if(!l){clearInterval(ft);ft=null;b.textContent="Start focusing";extra.plants=(extra.plants||0)+1;keepX();}
+  },500);
+});
 /* ---------- init ---------- */
-renderFolders();renderLinks();renderPick();diaryAll();renderPep();show(location.hash.slice(1));pull();
+renderUtil();renderFolders();renderLinks();renderPick();diaryAll();renderPep();show(location.hash.slice(1));pull();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 })();
 </script>
