@@ -222,13 +222,22 @@ details summary{min-height:44px;display:flex;align-items:center}
 </section>
 
 <section id="util" hidden>
+<div class="chips" id="subs" role="group" aria-label="Fun subsections"></div>
+<div id="sub-do">
+<div class="panel" style="margin-bottom:14px"><h2>Focus mat</h2><p class="quote" id="plant">🌱 25:00</p><button class="btn" id="foc" type="button">Start focusing</button><p class="lbl" id="grown"></p></div>
+<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><button class="btn">Add</button></form><div id="exl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Spin my break</h2><p class="quote" id="spin">🎡</p><button class="btn" id="spb" type="button">Spin</button></div>
+</div>
+<div id="sub-feel">
 <div class="panel" style="margin-bottom:14px"><h2>Panic button</h2><button class="btn" id="pan" type="button">I’m having a bad day</button><div id="panout"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Mood weather</h2><p class="quote" id="mood"></p></div>
-<div class="panel" style="margin-bottom:14px"><h2>Focus mat</h2><p class="quote" id="plant">🌱 25:00</p><button class="btn" id="foc" type="button">Start focusing</button><p class="lbl" id="grown"></p></div>
-<div class="panel" style="margin-bottom:14px"><h2>Spin my break</h2><p class="quote" id="spin">🎡</p><button class="btn" id="spb" type="button">Spin</button></div>
-<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><button class="btn">Add</button></form><div id="exl"></div></div>
-<div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Brain dump</h2><form id="nof"><input id="nox" placeholder="Random thought" aria-label="Thought" maxlength="200" required><button class="btn">Stick it</button></form><div id="nol"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
+</div>
+<div id="sub-future">
+<div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Fortune cookie</h2><p class="quote" id="fort">🥠</p><button class="btn" id="crack" type="button">Crack it open</button></div>
+</div>
 </section>
 <section id="pep" hidden>
 <div class="panel hero">
@@ -632,8 +641,18 @@ $("pan").addEventListener("click",function(){
 });
 $("spb").addEventListener("click",function(){
   var t=["Stretch for 2 minutes","Drink some water","Text a friend","Look outside for a minute","Tidy one thing","Dance to one song","Take a short walk"],n=0,b=this;b.disabled=true;
-  var i=setInterval(function(){$("spin").textContent=rand1(t);if(++n>15){clearInterval(i);b.disabled=false;}},100);
+  var i=setInterval(function(){$("spin").textContent=rand1(t);if(++n>15){clearInterval(i);b.disabled=false;boom();}},100);
 });
+function boom(e){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  for(var i=0;i<40;i++){var p=h("span",null,e||rand1(["🎉","✨","⭐","🔥","🎈"]));p.style.cssText="position:fixed;left:50%;top:50%;font-size:1.6rem;pointer-events:none;z-index:99";document.body.appendChild(p);
+    p.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+(Math.random()*90-45)+"vw,"+(Math.random()*90-45)+"vh) rotate("+(Math.random()*720)+"deg)",opacity:0}],1400).onfinish=function(){this.effect.target.remove();};}
+}
+var SUBS=[["do","⚡ Do"],["feel","💛 Feel"],["future","🔮 Future"]];
+function sub(k){var c=$("subs");c.innerHTML="";SUBS.forEach(function(x){$("sub-"+x[0]).hidden=x[0]!==k;c.appendChild(chip(x[1],null,x[0]===k,function(){sub(x[0]);}));});}
+sub("do");
+$("shred").addEventListener("click",function(){if(!$("rage").value.trim())return;$("rage").value="";boom("🧻");});
+$("crack").addEventListener("click",function(){$("fort").textContent=rand1(["Future you says: start now, thank me later.","A small win is hiding in your next 25 minutes.","Someone would love a text from you today.","The thing you’re avoiding is smaller than it looks.","Snack first. Then greatness."]);boom("🥠");});
 var ft=null;
 $("foc").addEventListener("click",function(){
   var b=this;
@@ -642,7 +661,7 @@ $("foc").addEventListener("click",function(){
   ft=setInterval(function(){
     var l=Math.max(0,Math.ceil((end-Date.now())/1000));
     $("plant").textContent=(l>1000?"🌱":l>500?"🌿":l?"🪴":"🌳")+" "+p2(Math.floor(l/60))+":"+p2(l%60);
-    if(!l){clearInterval(ft);ft=null;b.textContent="Start focusing";extra.plants=(extra.plants||0)+1;keepX();}
+    if(!l){clearInterval(ft);ft=null;b.textContent="Start focusing";extra.plants=(extra.plants||0)+1;keepX();boom("🌳");}
   },500);
 });
 /* ---------- init ---------- */
