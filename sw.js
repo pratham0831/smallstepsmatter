@@ -1,4 +1,4 @@
-var C="shelf-v8";
+var C="shelf-v9";
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(["./","config.js","quotes.js","manifest.webmanifest","icon-192.png","bg.jpg"]);}));self.skipWaiting();});
 self.addEventListener("fetch",function(e){
   var r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
