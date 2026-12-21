@@ -781,6 +781,36 @@ document.querySelectorAll(".panel h2").forEach(function(t){
 var fl=h("div");fl.id="float";fl.setAttribute("aria-hidden","true");
 ["📚","✏️","⭐","🍃","☕","📎","✨","🎈"].forEach(function(e,i){var x=h("span",null,e);x.style.left=(i*12.5+3)+"%";x.style.animationDelay=(-i*2.9)+"s";x.style.animationDuration=(18+i%4*4)+"s";fl.appendChild(x);});
 document.body.appendChild(fl);
+/* ---------- motion + install ---------- */
+var calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!calm){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(!e.isIntersecting){e.target._seen=false;return;}
+    if(e.target._seen)return;e.target._seen=true;
+    var dx=e.target._side?60:-60;
+    e.target.animate([{opacity:0,translate:dx+"px 30px"},{opacity:1,translate:"0 0"}],{duration:550,easing:"cubic-bezier(.2,.8,.2,1)"});
+  });},{threshold:.08});
+  var watch=function(){document.querySelectorAll(".panel,.tile,.hang,main h2").forEach(function(x,i){if(!x._w){x._w=1;x._side=i%2;io.observe(x);}});};
+  watch();new MutationObserver(watch).observe(document.querySelector("main"),{childList:true,subtree:true});
+  VIEWS.forEach(function(v){
+    var el=$(v);new MutationObserver(function(){if(!el.hidden)el.animate([{opacity:0,transform:"translateY(40px) scale(.96)"},{opacity:1,transform:"none"}],{duration:450,easing:"ease-out"});}).observe(el,{attributes:true,attributeFilter:["hidden"]});
+  });
+  window.addEventListener("scroll",function(){
+    var y=window.scrollY;fl.style.transform="translateY("+(-(y*.15)%120)+"px)";
+    var t=document.querySelector("h1");if(t)t.style.translate=Math.min(y*.25,60)+"px 0";
+  },{passive:true});
+}
+var standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(!standalone){
+  var ask=null,dl=h("button","btn","⬇ Download app");dl.type="button";dl.style.cssText="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 6px 18px #0008";
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ask=e;});
+  window.addEventListener("appinstalled",function(){dl.remove();});
+  dl.addEventListener("click",function(){
+    if(ask){ask.prompt();ask=null;return;}
+    window.alert(/iphone|ipad|ipod/i.test(navigator.userAgent)?"Open this page in Safari, tap Share, then Add to Home Screen.":"Open your browser menu and choose Install app or Add to Home screen.");
+  });
+  document.body.appendChild(dl);
+}
 /* ---------- init ---------- */
 renderUtil();renderFolders();renderLinks();renderPick();diaryAll();renderPep();show("links");pull();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
