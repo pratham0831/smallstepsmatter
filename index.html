@@ -318,7 +318,7 @@ var GUEST="";try{if(sessionStorage.getItem("shelf-upgrade")&&(acc()[USER]||{}).g
 if(!USER){gateInit();return;}
 if((acc()[USER]||{}).g){var su=h("button",null,"Sign up (keep my data)");su.type="button";su.addEventListener("click",function(){try{sessionStorage.setItem("shelf-upgrade","1");}catch(e){}location.reload();});$("nav").appendChild(su);}
 $("logout").textContent="Log out ("+USER+")";
-$("logout").addEventListener("click",function(){var a=acc(),x=a[USER];if(x&&x.t){rpc("shelf_logout",{t:x.t}).catch(function(){});delete a[USER];setAcc(a);}endSession();location.reload();});
+$("logout").addEventListener("click",function(){if(!window.confirm("Are you sure you want to log out?"))return;var a=acc(),x=a[USER];if(x&&x.t){rpc("shelf_logout",{t:x.t}).catch(function(){});delete a[USER];setAcc(a);}endSession();location.reload();});
 function load(k,d){try{var s=localStorage.getItem(K(k));if(!s)return d;var v=JSON.parse(s);return Array.isArray(v)===Array.isArray(d)&&v?v:d;}catch(e){return d;}}
 function ls(k,v){try{localStorage.setItem(K(k),JSON.stringify(v));}catch(e){}}
 var MAP={"qr-shelf-sites":"state","shelf-visits":"state","shelf-diary":"state","shelf-pepq":"quotes"};
