@@ -802,7 +802,9 @@ function renderTop(){
   var box=$("topv"),c={};box.innerHTML="";visits.forEach(function(v){c[v.u]=(c[v.u]||0)+1;});
   var top=sites.filter(function(x){return c[x.u];}).sort(function(a,b){return c[b.u]-c[a.u];}).slice(0,5);
   if(top.length)box.appendChild(h("span","lbl","Most visited"));
-  top.forEach(function(x){var a=h("a","chip",x.n);a.href=x.u;a.target="_blank";a.rel="noopener";a.style.textDecoration="none";a.addEventListener("click",function(){visits.push({u:x.u,t:Date.now()});save("shelf-visits",visits);setTimeout(renderTop,500);});box.appendChild(a);});
+  if(top.length){box.appendChild(h("span","quick-label","Most visited"));top.forEach(function(x){var a=h("a","chip",x.n);a.href=x.u;a.target="_blank";a.rel="noopener";a.style.textDecoration="none";a.addEventListener("click",function(){visits.push({u:x.u,t:Date.now()});save("shelf-visits",visits);setTimeout(renderTop,500);});box.appendChild(a);});}
+  var recent=[];visits.slice().sort(function(a,b){return b.t-a.t;}).forEach(function(v){if(recent.length>=5||recent.some(function(x){return x.u===v.u;}))return;if(sites.some(function(s){return s.u===v.u;}))recent.push(v);});
+  if(recent.length){box.appendChild(h("span","quick-label","Recently opened"));recent.forEach(function(v){var site=sites.filter(function(s){return s.u===v.u;})[0];if(!site)return;var a=h("a","chip",site.n);a.href=site.u;a.target="_blank";a.rel="noopener";a.style.textDecoration="none";a.addEventListener("click",function(){visits.push({u:site.u,t:Date.now()});save("shelf-visits",visits);setTimeout(renderTop,500);});box.appendChild(a);});}
 }
 function renderLinks(){renderTop();
   var g=$("grid");g.innerHTML="";
@@ -845,6 +847,7 @@ function renderLinks(){renderTop();
     });
     c.appendChild(ed);c.appendChild(sel);c.appendChild(bi);
     if(s.i){var br=h("button","lk","Reset icon");br.type="button";br.addEventListener("click",function(){delete s.i;saveSites();renderLinks();});c.appendChild(br);}
+    var fav=h("button","lk",s.fav?"★ Saved":"☆ Save");fav.type="button";fav.setAttribute("aria-label",(s.fav?"Remove from":"Add to")+" favourites: "+s.n);fav.setAttribute("aria-pressed",s.fav?"true":"false");fav.addEventListener("click",function(){s.fav=!s.fav;saveSites();renderLinks();});c.appendChild(fav);
     var x=h("button","lk","Remove");x.type="button";x.setAttribute("aria-label","Remove "+s.n);
     x.addEventListener("click",function(){sites=sites.filter(function(y){return y!==s;});saveSites();renderFolders();renderLinks();});
     c.appendChild(x);c.appendChild(fi);t.appendChild(a);t.appendChild(c);g.appendChild(t);
@@ -1007,7 +1010,7 @@ function devDate(value){
 }
 function devPanel(parent,title,lines){
   var wrap=h("div","panel"),head=h("h3",null,title),list=h("div");
-  wrap.style.flex="1 1 220px";wrap.appendChild(head);
+  wrap.style.flex="1 1 220px";if(parent.id==="dev-metrics")wrap.className="panel metric-card";wrap.appendChild(head);
   if(!lines.length)list.appendChild(devText("p","lbl","No records yet."));
   lines.forEach(function(line){list.appendChild(devText("p","lbl",line));});
   wrap.appendChild(list);parent.appendChild(wrap);
@@ -1037,10 +1040,12 @@ function renderDeveloper(){
     });
     if(!(data.recent_logins||[]).length)logins.appendChild(devText("p","lbl","No login events recorded yet."));
     var daily=$("dev-daily");daily.textContent="";
-    (data.daily_visits||[]).forEach(function(x){
-      daily.appendChild(devText("p","lbl",String(x.day)+" · "+x.views+" page views"));
+    var dailyRows=data.daily_visits||[],peak=dailyRows.reduce(function(m,x){return Math.max(m,Number(x.views)||0);},0)||1;
+    dailyRows.forEach(function(x){
+      var row=h("div","dev-day"),label=h("span","dev-day-label",String(x.day)),track=h("div","dev-track"),fill=h("div","dev-fill"),count=h("span","dev-count",String(x.views));
+      fill.style.width=Math.max(0,Math.min(100,(Number(x.views)||0)/peak*100))+"%";track.appendChild(fill);row.appendChild(label);row.appendChild(track);row.appendChild(count);daily.appendChild(row);
     });
-    if(!(data.daily_visits||[]).length)daily.appendChild(devText("p","lbl","No page views recorded yet."));
+    if(!dailyRows.length)daily.appendChild(devText("p","lbl","No page views recorded yet."));
     $("dev-status").textContent="Updated just now.";
   }).catch(function(){
     $("dev-status").textContent="Could not load dashboard. Check that you are signed in to the admin account.";
