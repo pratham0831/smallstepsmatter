@@ -317,6 +317,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 }
 </style>
 
+<style>#dev-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;width:100%}#developer .panel h3{margin:0 0 8px;font-size:1rem}#developer .panel p{overflow-wrap:anywhere}</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
@@ -339,7 +340,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <div class="top">
 <p class="tag">Made for links. Built for days.</p>
 <button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span class="mi" aria-hidden="true"></span>Menu</button>
-<nav id="nav" aria-label="Sections"><button type="button" data-go="links">Links</button><button type="button" data-go="flag">★ Flagship</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="grades">Grades</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" data-go="stats">Stats</button><button type="button" id="logout">Log out</button></nav>
+<nav id="nav" aria-label="Sections"><button type="button" data-go="links">Links</button><button type="button" data-go="flag">★ Flagship</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="grades">Grades</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" data-go="stats">Stats</button><button type="button" data-go="developer" id="developer-nav" hidden>Developer</button><button type="button" id="logout">Log out</button></nav>
 </div>
 <h1>SHELF</h1>
 <div class="hang" aria-live="polite"><span class="pin" aria-hidden="true"></span><svg class="strings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L14 100M50 0L86 100" stroke="rgba(244,234,216,.75)" stroke-width="1.6" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="card"><p class="hq" id="hq"></p><p class="ha" id="ha"></p></div></div>
@@ -397,6 +398,21 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <div id="sbars"></div>
 </div>
 <div class="panel" id="look"></div>
+</section>
+
+<section id="developer" hidden>
+  <div class="panel" style="margin-bottom:14px">
+    <div class="bar-row" style="align-items:center;justify-content:space-between;margin:0">
+      <div><h2 style="margin:0">Developer dashboard</h2><p class="lbl" style="margin:4px 0 0">Private account and usage overview</p></div>
+      <button class="btn" type="button" id="dev-refresh">Refresh data</button>
+    </div>
+    <p class="lbl" id="dev-status" role="status" aria-live="polite">Ready to load.</p>
+  </div>
+  <div id="dev-metrics" class="bar-row"></div>
+  <div class="panel" style="margin-bottom:14px"><h2>Registered users</h2><div id="dev-users"></div></div>
+  <div class="panel" style="margin-bottom:14px"><h2>Recent logins</h2><div id="dev-logins"></div></div>
+  <div class="panel" style="margin-bottom:14px"><h2>Daily page views · last 30 days</h2><div id="dev-daily"></div></div>
+  <p class="lbl">Only authenticated account activity is tracked. Guest activity is not included.</p>
 </section>
 
 <section id="util" hidden>
@@ -524,20 +540,26 @@ function chip(label,color,on,fn,count){var b=h("button","chip");b.type="button";
 var CATS=[{k:"wow",l:"Wow",c:"var(--wow)"},{k:"hurt",l:"It hurt",c:"var(--hurt)"},{k:"learn",l:"Learning",c:"var(--learn)"}];
 function cat(k){return CATS.filter(function(c){return c.k===k;})[0]||CATS[0];}
 /* ---------- navigation ---------- */
-var VIEW="links",SUBV="do";
-var VIEWS=["flag","links","diary","grades","pep","util","stats"];
+var VIEW="links",SUBV="do",trackedPage="";
+var VIEWS=["flag","links","diary","grades","pep","util","stats","developer"];
+function trackPage(page){
+  if(!TOKEN||trackedPage===page)return;
+  trackedPage=page;
+  rpc("shelf_track_page",{t:TOKEN,page:"/"+page}).catch(function(){});
+}
 function show(n){
   if(VIEWS.indexOf(n)<0)n="links";
   VIEWS.forEach(function(v){$(v).hidden=v!==n;});
   document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.go===n)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   if(location.hash!=="#"+n){try{history.replaceState(null,"","#"+n);}catch(e){}}
-  VIEW=n;hang();
+  VIEW=n;trackPage(n);hang();
   var hg=document.querySelector(".hang"),mk=$("qmark");
   if(!mk){mk=h("span");mk.id="qmark";hg.parentNode.insertBefore(mk,hg);}
   var low={flag:1,grades:1,util:1},side={links:"left",flag:"center",diary:"right",grades:"right",pep:"center",util:"left",stats:"right"}[n];
   if(low[n])document.querySelector("main").appendChild(hg);else mk.parentNode.insertBefore(hg,mk.nextSibling);
   hg.style.maxWidth="620px";hg.style.margin=side==="left"?"26px auto 26px 0":side==="right"?"26px 0 26px auto":"26px auto";
   if(n==="stats")renderStats();
+  if(n==="developer")renderDeveloper();
 }
 document.querySelectorAll("nav button[data-go]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.go);});});
 /* ---------- mobile menu ---------- */
@@ -779,6 +801,56 @@ $("imf").addEventListener("submit",function(e){
 });
 /* ---------- sync ---------- */
 var TOKEN=(acc()[USER]||{}).t,ready=false,tm={};
+if(USER==="prathamatic"&&TOKEN){$("developer-nav").hidden=false;}
+function devText(tag,cls,value){
+  return h(tag,cls||"",value==null?"—":String(value));
+}
+function devDate(value){
+  if(!value)return "Never";
+  var d=new Date(value);return isNaN(d.getTime())?"—":d.toLocaleString();
+}
+function devPanel(parent,title,lines){
+  var wrap=h("div","panel"),head=h("h3",null,title),list=h("div");
+  wrap.style.flex="1 1 220px";wrap.appendChild(head);
+  if(!lines.length)list.appendChild(devText("p","lbl","No records yet."));
+  lines.forEach(function(line){list.appendChild(devText("p","lbl",line));});
+  wrap.appendChild(list);parent.appendChild(wrap);
+}
+function renderDeveloper(){
+  if(USER!=="prathamatic"||!TOKEN)return;
+  $("dev-status").textContent="Loading dashboard…";
+  $("dev-refresh").disabled=true;
+  rpc("shelf_admin_overview",{t:TOKEN}).then(function(data){
+    var metrics=$("dev-metrics");metrics.textContent="";
+    [
+      ["Registered users",data.registered_users],
+      ["Total logins",data.total_logins],
+      ["Logins today",data.logins_today],
+      ["Active users today",data.active_users_today],
+      ["Page views today",data.visits_today],
+      ["Total page views",data.total_page_views]
+    ].forEach(function(item){devPanel(metrics,item[0],[item[1]==null?"0":item[1]]);});
+    var users=$("dev-users");users.textContent="";
+    (data.users||[]).forEach(function(u){
+      devPanel(users,u.username,["Logins: "+u.login_count,"Last login: "+devDate(u.last_login)]);
+    });
+    if(!(data.users||[]).length)users.appendChild(devText("p","lbl","No registered users yet."));
+    var logins=$("dev-logins");logins.textContent="";
+    (data.recent_logins||[]).forEach(function(x){
+      logins.appendChild(devText("p","lbl",x.username+" · "+devDate(x.logged_in_at)));
+    });
+    if(!(data.recent_logins||[]).length)logins.appendChild(devText("p","lbl","No login events recorded yet."));
+    var daily=$("dev-daily");daily.textContent="";
+    (data.daily_visits||[]).forEach(function(x){
+      daily.appendChild(devText("p","lbl",String(x.day)+" · "+x.views+" page views"));
+    });
+    if(!(data.daily_visits||[]).length)daily.appendChild(devText("p","lbl","No page views recorded yet."));
+    $("dev-status").textContent="Updated just now.";
+  }).catch(function(){
+    $("dev-status").textContent="Could not load dashboard. Check that you are signed in to the admin account.";
+  }).then(function(){$("dev-refresh").disabled=false;});
+}
+$("dev-refresh").addEventListener("click",renderDeveloper);
 var extra=load("shelf-extra",{});
 var DOCS={state:{get:function(){return{sites:sites,visits:visits,moments:moments,extra:extra};},set:function(d){if(d.extra){extra=d.extra;ls("shelf-extra",extra);}if(Array.isArray(d.sites)){sites=d.sites;ls("qr-shelf-sites",sites);}if(Array.isArray(d.visits)){visits=d.visits;ls("shelf-visits",visits);}if(Array.isArray(d.moments)){moments=d.moments;ls("shelf-diary",moments);}}},quotes:{get:function(){return{mine:mine};},set:function(d){if(Array.isArray(d.mine)){mine=d.mine;ls("shelf-pepq",mine);}}}};
 function setSync(t){$("sync").textContent=t;}
