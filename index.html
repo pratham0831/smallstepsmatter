@@ -171,6 +171,12 @@ details summary{min-height:44px;display:flex;align-items:center}
 main,.top,h1{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){#float{display:none}}
 @media (max-width:700px){.lbl,.sync{font-size:.95rem}.panel{padding:14px}.panel input,.panel textarea,#links input,#links select{flex:1 1 100%;width:100%}.gt input{min-width:0}.gt th{font-size:.62rem}}
+main section:not([hidden]),#util>div[id^="sub-"]:not([hidden]){animation:slidein .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes slidein{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main section:not([hidden]),#util>div[id^="sub-"]:not([hidden]){animation:fadein .7s}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+main{overflow-x:clip}
+.panel input[type=checkbox]{flex:0 0 auto;width:auto;min-height:0;margin-right:8px}
 </style>
 </head>
 <body>
@@ -180,14 +186,14 @@ main,.top,h1{position:relative;z-index:1}
 <form id="gf" autocomplete="on">
 <input id="gu" type="text" placeholder="Username" aria-label="Username" autocomplete="username" autocapitalize="none" maxlength="20">
 <input id="gp" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
-<label class="lbl" id="gsw" hidden>What is your favourite sport? (used if you forget your password)<select id="gsp"><option value="">Choose one</option><option>Cricket</option><option>Football</option><option>Badminton</option><option>Hockey</option><option>Tennis</option><option>Basketball</option><option>Kabaddi</option><option>Chess</option></select></label>
-<p class="lbl"><label><input id="gk" type="checkbox" checked> Keep me signed in on this device</label></p>
+<label class="lbl" id="gsw" hidden>Favourite sport (for password reset)<select id="gsp"><option value="">Choose one</option><option>Cricket</option><option>Football</option><option>Badminton</option><option>Hockey</option><option>Tennis</option><option>Basketball</option><option>Kabaddi</option><option>Chess</option></select></label>
+<p class="lbl"><label><input id="gk" type="checkbox" checked> Stay signed in</label></p>
 <button class="btn" id="gs" type="submit">Log in</button>
 <p class="err" id="ge" role="alert"></p>
-<button class="lk" id="gfp" type="button">Forgot password? (one attempt only)</button>
+<button class="lk" id="gfp" type="button">Forgot password?</button>
 </form>
 <div class="ctl" style="justify-content:space-between"><button class="lk" id="gmode" type="button">New here? Create a profile</button><button class="lk" id="gguest" type="button">Continue without a password</button></div>
-<p class="lbl" style="margin-top:12px">This keeps your Shelf private on shared devices. It is a simple lock, so don’t reuse a password from anywhere important. A forgotten password can’t be recovered.</p>
+
 </div></div>
 <main>
 <div class="side" aria-hidden="true">Links + Diary</div>
@@ -208,7 +214,8 @@ main,.top,h1{position:relative;z-index:1}
 <div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
 </section>
 <section id="grades" hidden>
-<div class="panel"><h2>Calculate your grades</h2><p class="lbl">Subject, credits and the grade point you expect (0 to 10).</p><table class="gt"><thead><tr><th>Subject</th><th>Credits</th><th>Grade pt</th><th>Points</th><th></th></tr></thead><tbody id="gl"></tbody></table><button class="lk" id="gadd" type="button">+ Add subject</button><div class="gres"><div id="gnum">–</div><div id="gbar"><i id="gfill"></i></div><p id="gres"></p></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Target CGPA</h2><label class="lbl" style="display:block;margin-bottom:8px">Semesters in your course<input id="gtot" type="number" inputmode="decimal" min="0" step="any" style="display:block;width:100%"></label><label class="lbl" style="display:block;margin-bottom:8px">Semesters left<input id="gleft" type="number" inputmode="decimal" min="0" step="any" style="display:block;width:100%"></label><label class="lbl" style="display:block;margin-bottom:8px">Current CGPA<input id="gcur" type="number" inputmode="decimal" min="0" step="any" style="display:block;width:100%"></label><label class="lbl" style="display:block;margin-bottom:8px">Target CGPA<input id="gtar" type="number" inputmode="decimal" min="0" step="any" style="display:block;width:100%"></label><p id="gout" style="font-weight:800" aria-live="polite"></p></div>
+<div class="panel"><h2>Calculate your grades</h2><p class="lbl">Grade points: 0 to 10.</p><table class="gt"><thead><tr><th>Subject</th><th>Credits</th><th>Grade pt</th><th>Points</th><th></th></tr></thead><tbody id="gl"></tbody></table><button class="lk" id="gadd" type="button">+ Add subject</button><div class="gres"><div id="gnum">–</div><div id="gbar"><i id="gfill"></i></div><p id="gres"></p></div></div>
 </section>
 <section id="links" hidden>
 <div id="topv" class="chips" aria-label="Most visited" style="margin-bottom:18px"></div>
@@ -648,7 +655,7 @@ function push(n,t){
 }
 function renderAll(){renderUtil();renderFolders();renderLinks();renderPep();diaryAll();if(!$("stats").hidden)renderStats();}
 function pull(){
-  if(!TOKEN){setSync("Not synced yet. Use “Sign up (keep my data)” at the top.");return;}
+  if(!TOKEN){setSync("Not synced. Sign up to sync.");return;}
   rpc("shelf_pull",{t:TOKEN}).then(function(all){
     ready=true;var changed=false;
     Object.keys(DOCS).forEach(function(n){
@@ -687,7 +694,20 @@ function gradeSum(){
   $("gnum").textContent=v===null?"–":v.toFixed(2);$("gfill").style.width=(v===null?0:v*10)+"%";
   $("gres").textContent=v===null?"Spill the numbers, superstar 👀":(v>=9?"You are an inspiration 🏆👑":v>=8.5?"You are a Starboyyy / Stargirl ⭐✨":v>=7.5?"Main character energy loading 😎":v>=6.5?"Cute, but we both know you can do more 💅":v>=5?"Bestie… the books miss you 📚":"Plot twist time. Comeback arc starts now 🔥")+" ("+cr+" credits)";
 }
-function renderGrades(){
+var GOAL=[["gtot","tot"],["gleft","left"],["gcur","cur"],["gtar","tar"]];
+function goalOut(){
+  var g=extra.goal||{},T=Number(g.tot),L=Number(g.left),c=parseFloat(g.cur),t=parseFloat(g.tar),done=T-L,o=$("gout");
+  if(!(T%1===0&&L%1===0&&T>0&&L>=0&&L<=T&&t>=0&&t<=10&&(done===0||(c>=0&&c<=10)))){o.textContent="Fill in all four.";return;}
+  if(L===0){o.textContent=c>=t?"Target reached 🎉":"No semesters left. Short by "+(t-c).toFixed(2)+".";return;}
+  var need=(t*T-(done?c*done:0))/L;
+  if(need>10){o.textContent="Out of reach. Best possible CGPA: "+(((done?c*done:0)+10*L)/T).toFixed(2);return;}
+  if(need<=0){o.textContent="Target already secured 😎";return;}
+  var msg="Average "+(Math.ceil(need*100-1e-6)/100).toFixed(2)+" SGPA in each remaining semester.";
+  if(done){var diff=need-c;msg+=Math.abs(diff)<.005?" Just hold your current level.":diff>0?" 📈 Go up by "+diff.toFixed(2)+".":" 📉 You can drop by "+(-diff).toFixed(2)+".";}
+  o.textContent=msg;
+}
+GOAL.forEach(function(f){$(f[0]).addEventListener("input",function(){(extra.goal||(extra.goal={}))[f[1]]=this.value;save("shelf-extra",extra);goalOut();});});
+function renderGrades(){GOAL.forEach(function(f){var el=$(f[0]);if(document.activeElement!==el)el.value=(extra.goal||{})[f[1]]||"";});goalOut();
   var box=$("gl");box.innerHTML="";
   gradeRows().forEach(function(r){
     var row=h("tr"),pts=h("td");
@@ -771,7 +791,7 @@ $("foc").addEventListener("click",function(){
   },500);
 });
 /* ---------- what is it + floating things ---------- */
-var WHAT={"How was today?":"Rate your day and see how mood and satisfaction move together.","Exam countdown":"A live timer showing how long is left until your exam or event.","Time capsule":"Write to your future self; it stays hidden until the date you choose.","Rage shredder":"Type what’s bugging you and destroy it. Nothing is saved.","Calculate your grades":"Enter credits and expected grade points to see your SGPA.","Focus mat":"Focus for 25 minutes and grow a plant.","Spin my break":"Can’t decide how to take a break? Let the wheel pick.","Panic button":"Bad day? See your happy moments again.","Mood weather":"Your last week of diary moods, shown as a forecast.","Brain dump":"Sticky notes for random thoughts, so your head stays clear.","Fortune cookie":"A tiny random nudge to keep you going."};
+var WHAT={"How was today?":"Rate your day and see how mood and satisfaction move together.","Exam countdown":"A live timer showing how long is left until your exam or event.","Time capsule":"Write to your future self; it stays hidden until the date you choose.","Rage shredder":"Type what’s bugging you and destroy it. Nothing is saved.","Target CGPA":"Find the average you need from here to hit your goal.","Calculate your grades":"Enter credits and expected grade points to see your SGPA.","Focus mat":"Focus for 25 minutes and grow a plant.","Spin my break":"Can’t decide how to take a break? Let the wheel pick.","Panic button":"Bad day? See your happy moments again.","Mood weather":"Your last week of diary moods, shown as a forecast.","Brain dump":"Sticky notes for random thoughts, so your head stays clear.","Fortune cookie":"A tiny random nudge to keep you going."};
 document.querySelectorAll(".panel h2").forEach(function(t){
   var text=WHAT[t.textContent];if(!text)return;
   var b=h("button","lk what","What is it?"),p=h("p","whatp",text);b.type="button";p.hidden=true;b.setAttribute("aria-expanded","false");
@@ -792,9 +812,6 @@ if(!calm){
   });},{threshold:.08});
   var watch=function(){document.querySelectorAll(".panel,.tile,.hang,main h2").forEach(function(x,i){if(!x._w){x._w=1;x._side=i%2;io.observe(x);}});};
   watch();new MutationObserver(watch).observe(document.querySelector("main"),{childList:true,subtree:true});
-  VIEWS.forEach(function(v){
-    var el=$(v);new MutationObserver(function(){if(!el.hidden)el.animate([{opacity:0,transform:"translateY(40px) scale(.96)"},{opacity:1,transform:"none"}],{duration:450,easing:"ease-out"});}).observe(el,{attributes:true,attributeFilter:["hidden"]});
-  });
   window.addEventListener("scroll",function(){
     var y=window.scrollY;fl.style.transform="translateY("+(-(y*.15)%120)+"px)";
     var t=document.querySelector("h1");if(t)t.style.translate=Math.min(y*.25,60)+"px 0";
@@ -816,5 +833,5 @@ renderUtil();renderFolders();renderLinks();renderPick();diaryAll();renderPep();s
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
 })();
 </script>
-</body>
+
 </html>
