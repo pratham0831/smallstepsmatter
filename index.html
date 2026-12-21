@@ -225,7 +225,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="chips" id="subs" role="group" aria-label="Fun subsections"></div>
 <div id="sub-do">
 <div class="panel" style="margin-bottom:14px"><h2>Focus mat</h2><p class="quote" id="plant">🌱 25:00</p><button class="btn" id="foc" type="button">Start focusing</button><p class="lbl" id="grown"></p></div>
-<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><button class="btn">Add</button></form><div id="exl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><input id="ext" type="time" aria-label="Time (optional)"><button class="btn">Add</button></form><div id="exl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Spin my break</h2><p class="quote" id="spin">🎡</p><button class="btn" id="spb" type="button">Spin</button></div>
 </div>
 <div id="sub-feel">
@@ -355,6 +355,8 @@ function show(n){
   VIEWS.forEach(function(v){$(v).hidden=v!==n;});
   document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.go===n)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   if(location.hash!=="#"+n){try{history.replaceState(null,"","#"+n);}catch(e){}}
+  var hg=document.querySelector(".hang"),pos={links:"0 auto 26px 0",diary:"0 auto 26px",stats:"0 0 26px auto",pep:"0 auto 26px",util:"0 auto 26px 0"};
+  hg.style.maxWidth="620px";hg.style.margin=pos[n];
   if(n==="stats")renderStats();
 }
 document.querySelectorAll("nav button[data-go]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.go);});});
@@ -617,19 +619,30 @@ function keepX(){save("shelf-extra",extra);renderUtil();}
 function rand1(a){return a[Math.floor(Math.random()*a.length)];}
 function items(id,list,text){
   var box=$(id);box.innerHTML="";
-  list.forEach(function(x){var p=h("p",null,text(x)+" "),b=h("button","lk","Delete");b.type="button";b.addEventListener("click",function(){if(!window.confirm("Delete this?"))return;var a=id==="exl"?arr("exams"):id==="cpl"?arr("caps"):arr("notes");a.splice(a.indexOf(x),1);keepX();});p.appendChild(b);box.appendChild(p);});
+  list.forEach(function(x){var p=h("p",null,text(x)+" ");p._x=x;var b=h("button","lk","Delete");b.type="button";b.addEventListener("click",function(){if(!window.confirm("Delete this?"))return;var a=id==="exl"?arr("exams"):id==="cpl"?arr("caps"):arr("notes");a.splice(a.indexOf(x),1);keepX();});p.appendChild(b);box.appendChild(p);});
 }
+function plusMonths(d,n){var x=new Date(d),day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x;}
+function left(x){
+  var now=new Date(),end=new Date(x.d+"T"+(x.t||"00:00"));
+  if(!(end>now))return x.n+": "+(x.d===dk(now)?"it’s today!":"done");
+  var m=(end.getFullYear()-now.getFullYear())*12+end.getMonth()-now.getMonth();if(plusMonths(now,m)>end)m--;
+  var sec=Math.floor((end-plusMonths(now,m))/1000),parts=[[Math.floor(m/12),"year"],[m%12,"month"]];
+  [[604800,"week"],[86400,"day"],[3600,"hour"],[60,"minute"],[1,"second"]].forEach(function(u){parts.push([Math.floor(sec/u[0]),u[1]]);sec%=u[0];});
+  while(parts.length>1&&!parts[0][0])parts.shift();
+  return x.n+": "+parts.map(function(p){return p[0]+" "+p[1]+(p[0]===1?"":"s");}).join(", ")+" left";
+}
+setInterval(function(){if(!$("util").hidden)Array.prototype.forEach.call($("exl").children,function(p){p.firstChild.nodeValue=left(p._x)+" ";});},1000);
 function renderUtil(){
   var today=dk(new Date()),week=Date.now()-7*864e5,c={wow:0,hurt:0,learn:0};
   moments.forEach(function(m){if(m.t>week)c[m.c]++;});
   $("mood").textContent=!(c.wow+c.hurt+c.learn)?"🌫️ No forecast yet. Write in your diary.":c.hurt>c.wow+c.learn?"⛈️ Stormy week. Go easy on yourself.":c.wow>=c.learn?"☀️ Sunny week!":"🌤️ Bright and learning.";
-  items("exl",arr("exams").slice().sort(function(a,b){return a.d<b.d?-1:1;}),function(x){var n=Math.round((Date.parse(x.d)-Date.parse(today))/864e5);return x.n+": "+(n>0?n+(n===1?" day left":" days left"):n===0?"today!":"done");});
+  items("exl",arr("exams").slice().sort(function(a,b){return a.d+(a.t||"")<b.d+(b.t||"")?-1:1;}),left);
   items("cpl",arr("caps"),function(x){return x.d>today?"🔒 Opens on "+x.d:"💌 "+x.x;});
   items("nol",arr("notes"),function(x){return"📌 "+x.x;});
   $("grown").textContent="Plants grown: "+(extra.plants||0);
 }
 function onAdd(id,fn){$(id).addEventListener("submit",function(e){e.preventDefault();fn();this.reset();keepX();});}
-onAdd("exf",function(){arr("exams").push({n:$("exn").value.trim(),d:$("exd").value});});
+onAdd("exf",function(){arr("exams").push({n:$("exn").value.trim(),d:$("exd").value,t:$("ext").value});});
 onAdd("cpf",function(){arr("caps").push({x:$("cpx").value.trim(),d:$("cpd").value});});
 onAdd("nof",function(){arr("notes").unshift({x:$("nox").value.trim()});});
 var tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);$("cpd").min=dk(tomorrow);
