@@ -173,12 +173,22 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="top">
 <p class="tag">Made for links. Built for days.</p>
 <button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span class="mi" aria-hidden="true"></span>Menu</button>
-<nav id="nav" aria-label="Sections"><button type="button" data-go="links">Links</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="stats">Stats</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" id="logout">Log out</button></nav>
+<nav id="nav" aria-label="Sections"><button type="button" data-go="flag">★ Flagship</button><button type="button" data-go="links">Links</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="grades">Grades</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" data-go="stats">Stats</button><button type="button" id="logout">Log out</button></nav>
 </div>
 <h1>SHELF</h1>
+<div id="topv" class="chips" aria-label="Most visited" style="margin-bottom:18px"></div>
 <div class="hang" aria-live="polite"><span class="pin" aria-hidden="true"></span><svg class="strings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L14 100M50 0L86 100" stroke="rgba(244,234,216,.75)" stroke-width="1.6" vector-effect="non-scaling-stroke" fill="none"/></svg><div class="card"><p class="hq" id="hq"></p><p class="ha" id="ha"></p></div></div>
 <p class="lbl" id="sync" style="margin:0 0 20px"></p>
 
+<section id="flag" hidden>
+<h2>Flagship Features</h2>
+<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><input id="ext" type="time" aria-label="Time (optional)"><button class="btn">Add</button></form><div id="exl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
+<div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
+</section>
+<section id="grades" hidden>
+<div class="panel"><h2>Calculate your grades</h2><p class="lbl">Subject, credits and the grade point you expect (0 to 10).</p><div id="gl"></div><button class="lk" id="gadd" type="button">+ Add subject</button><p class="quote" id="gres"></p></div>
+</section>
 <section id="links" hidden>
 <form id="f" class="panel" autocomplete="off">
 <input id="name" placeholder="Name (e.g. Gmail)" aria-label="Site name" maxlength="40">
@@ -225,17 +235,14 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="chips" id="subs" role="group" aria-label="Fun subsections"></div>
 <div id="sub-do">
 <div class="panel" style="margin-bottom:14px"><h2>Focus mat</h2><p class="quote" id="plant">🌱 25:00</p><button class="btn" id="foc" type="button">Start focusing</button><p class="lbl" id="grown"></p></div>
-<div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><input id="ext" type="time" aria-label="Time (optional)"><button class="btn">Add</button></form><div id="exl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Spin my break</h2><p class="quote" id="spin">🎡</p><button class="btn" id="spb" type="button">Spin</button></div>
 </div>
 <div id="sub-feel">
 <div class="panel" style="margin-bottom:14px"><h2>Panic button</h2><button class="btn" id="pan" type="button">I’m having a bad day</button><div id="panout"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Mood weather</h2><p class="quote" id="mood"></p></div>
 <div class="panel" style="margin-bottom:14px"><h2>Brain dump</h2><form id="nof"><input id="nox" placeholder="Random thought" aria-label="Thought" maxlength="200" required><button class="btn">Stick it</button></form><div id="nol"></div></div>
-<div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
 </div>
 <div id="sub-future">
-<div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Fortune cookie</h2><p class="quote" id="fort">🥠</p><button class="btn" id="crack" type="button">Crack it open</button></div>
 </div>
 </section>
@@ -349,14 +356,17 @@ function chip(label,color,on,fn,count){var b=h("button","chip");b.type="button";
 var CATS=[{k:"wow",l:"Wow",c:"var(--wow)"},{k:"hurt",l:"It hurt",c:"var(--hurt)"},{k:"learn",l:"Learning",c:"var(--learn)"}];
 function cat(k){return CATS.filter(function(c){return c.k===k;})[0]||CATS[0];}
 /* ---------- navigation ---------- */
-var VIEWS=["links","diary","stats","pep","util"];
+var VIEWS=["flag","links","diary","grades","pep","util","stats"];
 function show(n){
   if(VIEWS.indexOf(n)<0)n="links";
   VIEWS.forEach(function(v){$(v).hidden=v!==n;});
   document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.go===n)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   if(location.hash!=="#"+n){try{history.replaceState(null,"","#"+n);}catch(e){}}
-  var hg=document.querySelector(".hang"),pos={links:"0 auto 26px 0",diary:"0 auto 26px",stats:"0 0 26px auto",pep:"0 auto 26px",util:"0 auto 26px 0"};
-  hg.style.maxWidth="620px";hg.style.margin=pos[n];
+  var hg=document.querySelector(".hang"),mk=$("qmark");
+  if(!mk){mk=h("span");mk.id="qmark";hg.parentNode.insertBefore(mk,hg);}
+  var low={flag:1,grades:1,util:1},side={links:"left",flag:"center",diary:"right",grades:"right",pep:"center",util:"left",stats:"right"}[n];
+  if(low[n])document.querySelector("main").appendChild(hg);else mk.parentNode.insertBefore(hg,mk.nextSibling);
+  hg.style.maxWidth="620px";hg.style.margin=side==="left"?"26px auto 26px 0":side==="right"?"26px 0 26px auto":"26px auto";
   if(n==="stats")renderStats();
 }
 document.querySelectorAll("nav button[data-go]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.go);});});
@@ -402,7 +412,13 @@ function renderFolders(){
   c.appendChild(chip("All",null,folder==="all",function(){folder="all";renderFolders();renderLinks();}));
   fl.forEach(function(f){c.appendChild(chip(f,null,folder===f,function(){folder=f;renderFolders();renderLinks();}));});
 }
-function renderLinks(){
+function renderTop(){
+  var box=$("topv"),c={};box.innerHTML="";visits.forEach(function(v){c[v.u]=(c[v.u]||0)+1;});
+  var top=sites.filter(function(x){return c[x.u];}).sort(function(a,b){return c[b.u]-c[a.u];}).slice(0,5);
+  if(top.length)box.appendChild(h("span","lbl","Most visited"));
+  top.forEach(function(x){var a=h("a","chip",x.n);a.href=x.u;a.target="_blank";a.rel="noopener";a.style.textDecoration="none";a.addEventListener("click",function(){visits.push({u:x.u,t:Date.now()});save("shelf-visits",visits);setTimeout(renderTop,500);});box.appendChild(a);});
+}
+function renderLinks(){renderTop();
   var g=$("grid");g.innerHTML="";
   var q=$("lsearch").value.trim().toLowerCase(),fl=allFolders();
   var list=sites.filter(function(s){return(folder==="all"||s.f===folder)&&(!q||(s.n+" "+s.u+" "+(s.f||"")).toLowerCase().indexOf(q)>-1);});
@@ -413,7 +429,7 @@ function renderLinks(){
     var n=visits.filter(function(v){return v.u===s.u;}).length;
     w.appendChild(h("span","host",host(s.u)+(n?" · "+n+(n===1?" visit":" visits"):"")));
     a.appendChild(icon(s));a.appendChild(w);
-    function rec(){visits.push({u:s.u,t:Date.now()});save("shelf-visits",visits);}
+    function rec(){visits.push({u:s.u,t:Date.now()});save("shelf-visits",visits);renderTop();}
     a.addEventListener("click",rec);a.addEventListener("auxclick",rec);
     var c=h("div","ctl"),sel=h("select");sel.setAttribute("aria-label","Folder for "+s.n);
     var o0=h("option",null,"No folder");o0.value="";sel.appendChild(o0);
@@ -631,8 +647,27 @@ function left(x){
   while(parts.length>1&&!parts[0][0])parts.shift();
   return x.n+": "+parts.map(function(p){return p[0]+" "+p[1]+(p[0]===1?"":"s");}).join(", ")+" left";
 }
-setInterval(function(){if(!$("util").hidden)Array.prototype.forEach.call($("exl").children,function(p){p.firstChild.nodeValue=left(p._x)+" ";});},1000);
-function renderUtil(){
+setInterval(function(){if(!$("flag").hidden)Array.prototype.forEach.call($("exl").children,function(p){p.firstChild.nodeValue=left(p._x)+" ";});},1000);
+function gradeRows(){if(!extra.grades){extra.grades=[];for(var i=1;i<=7;i++)extra.grades.push({n:"Subject "+i,c:"",g:""});}return extra.grades;}
+function gradeSum(){
+  var cr=0,pt=0;(extra.grades||[]).forEach(function(r){var c=parseFloat(r.c),g=parseFloat(r.g);if(c>0&&g>=0&&g<=10){cr+=c;pt+=c*g;}});
+  $("gres").textContent=cr?"Final SGPA: "+(pt/cr).toFixed(2)+" ("+cr+" credits)":"Fill in credits and grade points.";
+}
+function renderGrades(){
+  var box=$("gl");box.innerHTML="";
+  gradeRows().forEach(function(r){
+    var row=h("div","bar-row");
+    [["n","text","Subject"],["c","number","Credits"],["g","number","Grade point"]].forEach(function(f){
+      var i=h("input");i.type=f[1];i.placeholder=f[2];i.setAttribute("aria-label",f[2]);i.value=r[f[0]];if(f[1]==="number"){i.min=0;i.step="any";if(f[0]==="g")i.max=10;}
+      i.addEventListener("input",function(){r[f[0]]=i.value;save("shelf-extra",extra);gradeSum();});row.appendChild(i);
+    });
+    var x=h("button","lk","Remove");x.type="button";x.addEventListener("click",function(){if(!window.confirm("Remove this subject?"))return;extra.grades.splice(extra.grades.indexOf(r),1);save("shelf-extra",extra);renderGrades();});
+    row.appendChild(x);box.appendChild(row);
+  });
+  gradeSum();
+}
+$("gadd").addEventListener("click",function(){gradeRows().push({n:"",c:"",g:""});save("shelf-extra",extra);renderGrades();});
+function renderUtil(){renderGrades();
   var today=dk(new Date()),week=Date.now()-7*864e5,c={wow:0,hurt:0,learn:0};
   moments.forEach(function(m){if(m.t>week)c[m.c]++;});
   $("mood").textContent=!(c.wow+c.hurt+c.learn)?"🌫️ No forecast yet. Write in your diary.":c.hurt>c.wow+c.learn?"⛈️ Stormy week. Go easy on yourself.":c.wow>=c.learn?"☀️ Sunny week!":"🌤️ Bright and learning.";
