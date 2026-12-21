@@ -151,6 +151,8 @@ details summary{min-height:44px;display:flex;align-items:center}
 }
 [hidden]{display:none!important}
 @media (max-width:700px){.mat{left:6%}.cork{left:40%;top:40%}}
+.gt{width:100%;border-collapse:collapse;margin-bottom:10px;table-layout:fixed}.gt th{font-size:.72rem;text-transform:uppercase;text-align:left;padding:6px 3px;border-bottom:2px solid var(--cream)}.gt td{padding:4px 3px;border-bottom:1px solid var(--glass-line)}.gt th:first-child{width:38%}.gt th:last-child{width:34px}.gt input{width:100%;padding:8px 6px}
+.gres{text-align:center;margin-top:16px}#gnum{font-size:clamp(3rem,14vw,5.5rem);font-weight:700;line-height:1}#gbar{height:12px;border-radius:9px;background:var(--glass-line);overflow:hidden;margin:12px 0}#gfill{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef6b57,#f2b84b,#8fd3a8);transition:width .5s}#gres{font-size:1.25rem;font-weight:700}
 </style>
 </head>
 <body>
@@ -188,7 +190,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
 </section>
 <section id="grades" hidden>
-<div class="panel"><h2>Calculate your grades</h2><p class="lbl">Subject, credits and the grade point you expect (0 to 10).</p><div id="gl"></div><button class="lk" id="gadd" type="button">+ Add subject</button><p class="quote" id="gres"></p></div>
+<div class="panel"><h2>Calculate your grades</h2><p class="lbl">Subject, credits and the grade point you expect (0 to 10).</p><table class="gt"><thead><tr><th>Subject</th><th>Credits</th><th>Grade pt</th><th>Points</th><th></th></tr></thead><tbody id="gl"></tbody></table><button class="lk" id="gadd" type="button">+ Add subject</button><div class="gres"><div id="gnum">–</div><div id="gbar"><i id="gfill"></i></div><p id="gres"></p></div></div>
 </section>
 <section id="links" hidden>
 <div id="topv" class="chips" aria-label="Most visited" style="margin-bottom:18px"></div>
@@ -562,7 +564,7 @@ var BUILT=["The only way to do great work is to love what you do.|Steve Jobs","I
 var mine=load("shelf-pepq",[]),ps=load("shelf-pep",{});if(Array.isArray(ps))ps={};
 function savePs(){save("shelf-pep",ps);}
 function pool(){return BUILT.concat(mine);}
-BUILT=BUILT.concat(window.SHELF_QUOTES||[]);
+BUILT=BUILT.concat((window.SHELF_QUOTES||[]).map(function(t){var p=t.split("|");return{x:p[0],a:p[1]||""};}));
 function pick1(ex){var p=pool(),n,k=0;do{n=p[Math.floor(Math.random()*p.length)];k++;}while(p.length>2&&k<40&&ex.some(function(e){return e&&e.x===n.x;}));return n;}
 function shuffle(){ps.cur=ps.next&&ps.next.x?ps.next:pick1([]);ps.next=pick1([ps.cur]);ps.at=Date.now();savePs();}
 function hang(){
@@ -573,6 +575,7 @@ function hang(){
 }
 function renderPep(){
   if(!ps.every)ps.every=45;
+  if(ps.cur&&!ps.cur.x)ps.cur=null;if(ps.next&&!ps.next.x)ps.next=null;
   if(!ps.cur||!ps.at||!ps.next){ps.cur=ps.cur||pick1([]);ps.next=pick1([ps.cur]);ps.at=ps.at||Date.now();savePs();}
   var qt=function(q){return"“"+q.x+"”";},qa=function(q){return q.a?"— "+q.a:"";};
   $("pq").textContent=qt(ps.cur);$("pa").textContent=qa(ps.cur);
@@ -662,18 +665,21 @@ setInterval(function(){if(!$("flag").hidden)Array.prototype.forEach.call($("exl"
 function gradeRows(){if(!extra.grades){extra.grades=[];for(var i=1;i<=7;i++)extra.grades.push({n:"Subject "+i,c:"",g:""});}return extra.grades;}
 function gradeSum(){
   var cr=0,pt=0;(extra.grades||[]).forEach(function(r){var c=parseFloat(r.c),g=parseFloat(r.g);if(c>0&&g>=0&&g<=10){cr+=c;pt+=c*g;}});
-  $("gres").textContent=cr?"Final SGPA: "+(pt/cr).toFixed(2)+" ("+cr+" credits)":"Fill in credits and grade points.";
+  var v=cr?Math.round(pt/cr*100)/100:null;
+  $("gnum").textContent=v===null?"–":v.toFixed(2);$("gfill").style.width=(v===null?0:v*10)+"%";
+  $("gres").textContent=v===null?"Spill the numbers, superstar 👀":(v>=9?"You are an inspiration 🏆👑":v>=8.5?"You are a Starboyyy / Stargirl ⭐✨":v>=7.5?"Main character energy loading 😎":v>=6.5?"Cute, but we both know you can do more 💅":v>=5?"Bestie… the books miss you 📚":"Plot twist time. Comeback arc starts now 🔥")+" ("+cr+" credits)";
 }
 function renderGrades(){
   var box=$("gl");box.innerHTML="";
   gradeRows().forEach(function(r){
-    var row=h("div","bar-row");
+    var row=h("tr"),pts=h("td");
+    function show(){var c=parseFloat(r.c),g=parseFloat(r.g);pts.textContent=c>0&&g>=0&&g<=10?String(Math.round(c*g*100)/100):"–";}
     [["n","text","Subject"],["c","number","Credits"],["g","number","Grade point"]].forEach(function(f){
-      var i=h("input");i.type=f[1];i.placeholder=f[2];i.setAttribute("aria-label",f[2]);i.value=r[f[0]];if(f[1]==="number"){i.min=0;i.step="any";if(f[0]==="g")i.max=10;}
-      i.addEventListener("input",function(){r[f[0]]=i.value;save("shelf-extra",extra);gradeSum();});row.appendChild(i);
+      var td=h("td"),i=h("input");i.type=f[1];i.setAttribute("aria-label",f[2]);i.value=r[f[0]];if(f[1]==="number"){i.min=0;i.step="any";if(f[0]==="g")i.max=10;}
+      i.addEventListener("input",function(){r[f[0]]=i.value;save("shelf-extra",extra);show();gradeSum();});td.appendChild(i);row.appendChild(td);
     });
-    var x=h("button","lk","Remove");x.type="button";x.addEventListener("click",function(){if(!window.confirm("Remove this subject?"))return;extra.grades.splice(extra.grades.indexOf(r),1);save("shelf-extra",extra);renderGrades();});
-    row.appendChild(x);box.appendChild(row);
+    var td=h("td"),x=h("button","lk","✕");x.type="button";x.setAttribute("aria-label","Remove subject");x.addEventListener("click",function(){if(!window.confirm("Remove this subject?"))return;extra.grades.splice(extra.grades.indexOf(r),1);save("shelf-extra",extra);renderGrades();});
+    show();td.appendChild(x);row.appendChild(pts);row.appendChild(td);box.appendChild(row);
   });
   gradeSum();
 }
