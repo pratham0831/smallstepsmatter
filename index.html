@@ -182,7 +182,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 
 <section id="flag" hidden>
 <h2>Flagship Features</h2>
-<div class="panel" style="margin-bottom:14px"><h2>How was today?</h2><p class="lbl">Mood (1 low, 5 great)</p><div class="chips" id="rm"></div><p class="lbl">Satisfaction with the day</p><div class="chips" id="rs"></div><svg id="graph" viewBox="0 0 320 150" style="width:100%;max-width:640px" role="img" aria-label="Mood and satisfaction over 14 days"></svg><p class="lbl"><span style="color:#c9563c">● Mood</span> &nbsp; <span style="color:#2f7d64">● Satisfaction</span> · last 14 days</p></div>
+<div class="panel" style="margin-bottom:14px"><h2>How was today?</h2><p class="lbl">Mood (1 low, 5 great)</p><div class="chips" id="rm"></div><p class="lbl">Satisfaction with the day</p><div class="chips" id="rs"></div><svg id="graph" viewBox="0 0 320 150" style="width:100%;max-width:640px" role="img" aria-label="Mood and satisfaction over 14 days"></svg><p class="lbl"><span style="color:#c9563c">● Mood</span> &nbsp; <span style="color:#2f7d64">● Satisfaction</span> · last 14 days</p><p id="corr" style="font-weight:700"></p></div>
 <div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><input id="ext" type="time" aria-label="Time (optional)"><button class="btn">Add</button></form><div id="exl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
@@ -688,7 +688,17 @@ function renderDays(){
     var pts=[];for(var i=0;i<14;i++){var day=new Date();day.setDate(day.getDate()-13+i);var val=Number((d[dk(day)]||{})[f[0]]);if(val>=1&&val<=5){var x=26+i*21.5+f[2],y=130-(val-1)*29;pts.push(x+","+y);g+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="'+f[1]+'"/>';}}
     if(pts.length>1)g+='<polyline fill="none" stroke="'+f[1]+'" stroke-width="2" points="'+pts.join(" ")+'"/>';
   });
+  [0,6,13].forEach(function(i){var day=new Date();day.setDate(day.getDate()-13+i);g+='<text x="'+(26+i*21.5)+'" y="146" font-size="9" text-anchor="middle" fill="currentColor">'+fmt(day,{day:"numeric",month:"short"})+'</text>';});
   $("graph").innerHTML=g;
+  var a=Object.keys(d).map(function(k){return[Number(d[k].m),Number(d[k].s)];}).filter(function(p){return p[0]&&p[1];}),n=a.length,msg;
+  if(n<3)msg="Correlation: rate both on "+(3-n)+" more day"+(n===2?"":"s")+" to see it.";
+  else{
+    var mx=0,my=0,xy=0,xx=0,yy=0;a.forEach(function(p){mx+=p[0]/n;my+=p[1]/n;});
+    a.forEach(function(p){var x=p[0]-mx,y=p[1]-my;xy+=x*y;xx+=x*x;yy+=y*y;});
+    if(xx<1e-9||yy<1e-9)msg="Correlation: not available while one rating never changes.";
+    else{var r=xy/Math.sqrt(xx*yy),m=Math.abs(r);msg="Correlation (r): "+r.toFixed(2)+", "+(m<.3?"weak or no link":(m<.7?"moderate ":"strong ")+(r>0?"positive link":"negative link"))+" ("+n+" days)";}
+  }
+  $("corr").textContent=msg;
 }
 function renderUtil(){renderDays();renderGrades();
   var today=dk(new Date()),week=Date.now()-7*864e5,c={wow:0,hurt:0,learn:0};
