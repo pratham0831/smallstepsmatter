@@ -109,6 +109,7 @@ img,video{height:auto}
 iframe,embed,object,video{display:block}
 .hq,.quote,.nm,.host,.entry p{overflow-wrap:anywhere}
 .menu{display:none}
+@media (min-width:701px){.top{padding-right:56px}}
 @media (max-width:700px){
 html,body{overflow-x:clip}
 main{padding:14px 12px 48px}
@@ -308,15 +309,15 @@ function gateInit(){
       if(!tok){er.textContent=make?"That username is taken. Pick another, or log in.":"Wrong username or password.";return;}
       var a=acc(),first=!Object.keys(a).some(function(k){return !a[k].g;});
       a[u]={t:tok};
-      if(GUEST&&make){KEYS.forEach(function(k){try{var v=localStorage.getItem("u:"+GUEST+":"+k);if(v!==null)localStorage.setItem("u:"+u+":"+k,v);}catch(e){}});delete a[GUEST];setAcc(a);}
+      if(GUEST&&make){KEYS.forEach(function(k){try{var v=localStorage.getItem("u:"+GUEST+":"+k);if(v!==null)localStorage.setItem("u:"+u+":"+k,v);}catch(e){}});if(GUEST!==u)delete a[GUEST];setAcc(a);}
       else{setAcc(a);if(first)migrate(u);}enter(u,keep);
     }).catch(fail);
   });
   if(GUEST)setMode("create");
 }
-var GUEST="";try{if(sessionStorage.getItem("shelf-upgrade")&&(acc()[USER]||{}).g){GUEST=USER;USER="";}sessionStorage.removeItem("shelf-upgrade");}catch(e){}
+var GUEST="";try{if(sessionStorage.getItem("shelf-upgrade")&&USER&&!(acc()[USER]||{}).t){GUEST=USER;USER="";}sessionStorage.removeItem("shelf-upgrade");}catch(e){}
 if(!USER){gateInit();return;}
-if((acc()[USER]||{}).g){var su=h("button",null,"Sign up (keep my data)");su.type="button";su.addEventListener("click",function(){try{sessionStorage.setItem("shelf-upgrade","1");}catch(e){}location.reload();});$("nav").appendChild(su);}
+if(!(acc()[USER]||{}).t){var su=h("button",null,"Sign up (keep my data)");su.type="button";su.addEventListener("click",function(){try{sessionStorage.setItem("shelf-upgrade","1");}catch(e){}location.reload();});$("nav").appendChild(su);}
 $("logout").textContent="Log out ("+USER+")";
 $("logout").addEventListener("click",function(){if(!window.confirm("Are you sure you want to log out?"))return;var a=acc(),x=a[USER];if(x&&x.t){rpc("shelf_logout",{t:x.t}).catch(function(){});delete a[USER];setAcc(a);}endSession();location.reload();});
 function load(k,d){try{var s=localStorage.getItem(K(k));if(!s)return d;var v=JSON.parse(s);return Array.isArray(v)===Array.isArray(d)&&v?v:d;}catch(e){return d;}}
@@ -578,7 +579,7 @@ function push(n,t){
 }
 function renderAll(){renderFolders();renderLinks();renderPep();diaryAll();if(!$("stats").hidden)renderStats();}
 function pull(){
-  if(!TOKEN){setSync("Guest profile: saved on this device only.");return;}
+  if(!TOKEN){setSync("Not synced yet. Use “Sign up (keep my data)” at the top.");return;}
   rpc("shelf_pull",{t:TOKEN}).then(function(all){
     ready=true;var changed=false;
     Object.keys(DOCS).forEach(function(n){
