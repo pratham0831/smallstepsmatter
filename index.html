@@ -165,11 +165,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 .sync{color:var(--cream)!important;opacity:1!important;background:rgba(35,22,13,.88);padding:6px 10px;border-radius:8px}
 .sync:empty{display:none}
 .what{font-size:.75rem;margin:-4px 0 8px;display:block}.whatp{font-style:italic;margin:0 0 10px;color:#f2b84b}
-#float{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-#float span{position:absolute;bottom:-10vh;font-size:2rem;opacity:.35;animation:rise 22s linear infinite}
-@keyframes rise{to{transform:translateY(-120vh) rotate(360deg)}}
 main,.top,h1{position:relative;z-index:1}
-@media (prefers-reduced-motion:reduce){#float{display:none}}
 @media (max-width:700px){.lbl,.sync{font-size:.95rem}.panel{padding:14px}.panel input,.panel textarea,#links input,#links select{flex:1 1 100%;width:100%}.gt input{min-width:0}.gt th{font-size:.62rem}}
 main section:not([hidden]),#util>div[id^="sub-"]:not([hidden]){animation:slidein .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes slidein{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
@@ -1009,9 +1005,6 @@ document.querySelectorAll(".panel h2").forEach(function(t){
   b.addEventListener("click",function(){p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));});
   t.after(b,p);
 });
-var fl=h("div");fl.id="float";fl.setAttribute("aria-hidden","true");
-["📚","✏️","⭐","🍃","☕","📎","✨","🎈"].forEach(function(e,i){var x=h("span",null,e);x.style.left=(i*12.5+3)+"%";x.style.animationDelay=(-i*2.9)+"s";x.style.animationDuration=(18+i%4*4)+"s";fl.appendChild(x);});
-document.body.appendChild(fl);
 /* ---------- motion + install ---------- */
 var calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if(!calm){
