@@ -1,5 +1,4 @@
 -- Shelf private developer dashboard analytics
--- Run this file once in Supabase SQL Editor after deploying the matching website code.
 -- Admin identity: the existing Shelf username "prathamatic".
 
 create table if not exists public.shelf_login_events (
@@ -12,7 +11,7 @@ create index if not exists shelf_login_events_user_idx on public.shelf_login_eve
 
 create table if not exists public.shelf_page_views (
   id bigint generated always as identity primary key,
-  username text,
+  username text not null,
   page_path text not null default '/',
   viewed_at timestamptz not null default now()
 );
@@ -22,7 +21,7 @@ alter table public.shelf_login_events enable row level security;
 alter table public.shelf_page_views enable row level security;
 
 create or replace function public.shelf_log_login()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $
 begin
   insert into public.shelf_login_events(username) values (new.name);
   return new;
@@ -36,7 +35,7 @@ create or replace function public.shelf_track_page(t uuid, page text default '/'
 returns void language plpgsql security definer set search_path = public as $$
 declare n text;
 begin
-  select name into n from public.shelf_sessions where token = t;
+  select s.name into n from public.shelf_sessions s where s.token = t;
   if n is null then raise exception 'signed out'; end if;
   insert into public.shelf_page_views(username, page_path)
   values (n, left(coalesce(nullif(page, ''), '/'), 120));
@@ -71,7 +70,8 @@ begin
 end;
 $$;
 
-revoke all on function public.shelf_track_page(uuid, text) from public;
-revoke all on function public.shelf_admin_overview(uuid) from public;
+revoke all on function public.shelf_log_login() from public, anon, authenticated;
+revoke all on function public.shelf_track_page(uuid, text) from public, anon, authenticated;
+revoke all on function public.shelf_admin_overview(uuid) from public, anon, authenticated;
 grant execute on function public.shelf_track_page(uuid, text) to anon, authenticated;
 grant execute on function public.shelf_admin_overview(uuid) to anon, authenticated;
