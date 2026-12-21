@@ -173,7 +173,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 <div class="top">
 <p class="tag">Made for links. Built for days.</p>
 <button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span class="mi" aria-hidden="true"></span>Menu</button>
-<nav id="nav" aria-label="Sections"><button type="button" data-go="flag">★ Flagship</button><button type="button" data-go="links">Links</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="grades">Grades</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" data-go="stats">Stats</button><button type="button" id="logout">Log out</button></nav>
+<nav id="nav" aria-label="Sections"><button type="button" data-go="links">Links</button><button type="button" data-go="flag">★ Flagship</button><button type="button" data-go="diary">Diary</button><button type="button" data-go="grades">Grades</button><button type="button" data-go="pep">Pep Talk</button><button type="button" data-go="util">Fun</button><button type="button" data-go="stats">Stats</button><button type="button" id="logout">Log out</button></nav>
 </div>
 <h1>SHELF</h1>
 <div id="topv" class="chips" aria-label="Most visited" style="margin-bottom:18px"></div>
@@ -713,7 +713,7 @@ $("foc").addEventListener("click",function(){
   },500);
 });
 /* ---------- init ---------- */
-renderUtil();renderFolders();renderLinks();renderPick();diaryAll();renderPep();show(location.hash.slice(1));pull();
+renderUtil();renderFolders();renderLinks();renderPick();diaryAll();renderPep();show("links");pull();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 })();
 </script>
