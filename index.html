@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Shelf</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3b2a1d">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="config.js"></script>
 <meta name="claude:search" content="A personal start page with a simple username and password profile login and four sections: a shelf of one-tap links with folders, search, app icons and custom icons; a hanging featured quote at the top, a daily diary with a streak for moments tagged Wow, It hurt or Learning; visit statistics with a weekly look-back; and a Pep Talk section that rotates motivational quotes. Styled like a wood desk with a green cutting mat and cork coaster. Saved in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -154,7 +158,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 <form id="gf" autocomplete="on">
 <input id="gu" type="text" placeholder="Username" aria-label="Username" autocomplete="username" autocapitalize="none" maxlength="20">
 <input id="gp" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
-<p class="lbl"><label><input id="gk" type="checkbox"> Keep me signed in on this device</label></p>
+<p class="lbl"><label><input id="gk" type="checkbox" checked> Keep me signed in on this device</label></p>
 <button class="btn" id="gs" type="submit">Log in</button>
 <p class="err" id="ge" role="alert"></p>
 </form>
@@ -256,35 +260,17 @@ function hex(b){return Array.prototype.map.call(b,function(x){return("0"+x.toStr
 function unhex(t){var o=new Uint8Array(t.length/2);for(var i=0;i<o.length;i++)o[i]=parseInt(t.substr(i*2,2),16);return o;}
 function rand(n){return crypto.getRandomValues(new Uint8Array(n));}
 function hashPw(pw,salt){var enc=new TextEncoder();return crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},k,256);}).then(function(b){return hex(new Uint8Array(b));});}
-var gcloud=null,guid=null,mergedOK=false;
-function gateCloud(){
-  if(typeof claude==="undefined"||!claude.use)return Promise.resolve();
-  return Promise.all([claude.use("db"),claude.use("user")]).then(function(r){
-    if(!r[0]||!r[1])return;
-    return r[1].id().then(function(id){
-      if(!id)return;
-      return r[0].doc("data/users/"+id+"/accounts").get().then(function(sn){
-        if(sn.metadata&&sn.metadata.fromCache)return;
-        gcloud=r[0];guid=id;mergedOK=true;
-        var c=sn.exists?sn.data():null,a=acc(),ch=false;
-        if(c&&c.list)Object.keys(c.list).forEach(function(u){if(!a[u]&&c.list[u]&&c.list[u].h){a[u]=c.list[u];ch=true;}});
-        if(ch)setAcc(a);
-      });
-    });
-  }).catch(function(){});
-}
-function pushAcc(a){
-  if(!gcloud||!guid||!mergedOK)return Promise.resolve(false);
-  var l={};Object.keys(a).forEach(function(k){if(!a[k].g)l[k]=a[k];});
-  return gcloud.doc("data/users/"+guid+"/accounts").set({list:l,updated:Date.now()}).then(function(){return true;}).catch(function(){return false;});
+var CFG=window.SHELF_CONFIG||{};
+function rpc(fn,args){
+  if(!CFG.url||!CFG.key)return Promise.reject(new Error("setup"));
+  return fetch(CFG.url.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify(args)}).then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;});});
 }
 function migrate(u){["qr-shelf-sites","shelf-visits","shelf-diary","shelf-pepq","shelf-pep","shelf-upd-state","shelf-upd-quotes"].forEach(function(k){try{var v=localStorage.getItem(k);if(v!==null){localStorage.setItem("u:"+u+":"+k,v);localStorage.removeItem(k);}}catch(e){}});}
 function enter(u,keep){try{sessionStorage.setItem("shelf-session",u);if(keep)localStorage.setItem("shelf-session",u);}catch(e){}location.reload();}
 function gateInit(){
   document.querySelector("main").hidden=true;$("gate").hidden=false;
-  var mode="login",cloudP=gateCloud();
+  var mode="login";
   function setMode(m){mode=m;$("gt").textContent=m==="login"?"Welcome back":"Create your profile";$("gs").textContent=m==="login"?"Log in":"Create profile and enter";$("gmode").textContent=m==="login"?"New here? Create a profile":"Already have a profile? Log in";$("gp").autocomplete=m==="login"?"current-password":"new-password";$("ge").textContent="";}
-  function lag(ms){return new Promise(function(r){setTimeout(r,ms);});}
   $("gmode").addEventListener("click",function(){setMode(mode==="login"?"create":"login");});
   $("gguest").addEventListener("click",function(){
     var a=acc(),u="guest-"+hex(rand(3));a[u]={g:1};setAcc(a);enter(u,$("gk").checked);
@@ -293,31 +279,19 @@ function gateInit(){
     e.preventDefault();
     var u=$("gu").value.trim().toLowerCase(),pw=$("gp").value,er=$("ge"),keep=$("gk").checked;
     if(!/^[a-z0-9_-]{3,20}$/.test(u)){er.textContent="Username: 3 to 20 letters, numbers, - or _.";return;}
-    if(!window.crypto||!crypto.subtle){er.textContent="This browser can’t protect passwords here.";return;}
     er.textContent="Checking…";
-    var wait=(mode==="create"||!acc()[u])?Promise.race([cloudP,lag(6000)]):Promise.resolve();
-    wait.then(function(){
-      var a=acc(),x=a[u];
-      if(mode==="login"){
-        if(!x){er.textContent="No profile with that username yet. New here? Create a profile.";return;}
-        if(x.g){enter(u,keep);return;}
-        return hashPw(pw,unhex(x.s)).then(function(hh){if(hh!==x.h){er.textContent="Wrong username or password.";return;}enter(u,keep);});
-      }
-      if(x){er.textContent="That username is taken. Pick another, or log in.";return;}
-      if(pw.length<6){er.textContent="Use at least 6 characters for the password.";return;}
-      var salt=rand(16);
-      return hashPw(pw,salt).then(function(hh){
-        var first=!Object.keys(a).some(function(k){return !a[k].g;});
-        a[u]={s:hex(salt),h:hh};setAcc(a);if(first)migrate(u);
-        var go=function(){enter(u,keep);};
-        Promise.race([pushAcc(a),lag(4000)]).then(go,go);
-      });
-    }).catch(function(){er.textContent="Something went wrong. Try again.";});
+    var make=mode==="create";
+    if(make&&pw.length<8){er.textContent="Use at least 8 characters for the password.";return;}
+    rpc("shelf_auth",{u:u,p:pw,is_new:make}).then(function(tok){
+      if(!tok){er.textContent=make?"That username is taken. Pick another, or log in.":"Wrong username or password.";return;}
+      var a=acc(),first=!Object.keys(a).some(function(k){return !a[k].g;});
+      a[u]={t:tok};setAcc(a);if(first)migrate(u);enter(u,keep);
+    }).catch(function(x){er.textContent=x.message==="setup"?"Sync isn’t set up yet. Add your keys to config.js.":"Couldn’t reach the server. Check your connection.";});
   });
 }
 if(!USER){gateInit();return;}
 $("logout").textContent="Log out ("+USER+")";
-$("logout").addEventListener("click",function(){endSession();location.reload();});
+$("logout").addEventListener("click",function(){var a=acc(),x=a[USER];if(x&&x.t){rpc("shelf_logout",{t:x.t}).catch(function(){});delete a[USER];setAcc(a);}endSession();location.reload();});
 function load(k,d){try{var s=localStorage.getItem(K(k));if(!s)return d;var v=JSON.parse(s);return Array.isArray(v)===Array.isArray(d)&&v?v:d;}catch(e){return d;}}
 function ls(k,v){try{localStorage.setItem(K(k),JSON.stringify(v));}catch(e){}}
 var MAP={"qr-shelf-sites":"state","shelf-visits":"state","shelf-diary":"state","shelf-pepq":"quotes"};
@@ -404,7 +378,22 @@ function renderLinks(){
       r.readAsDataURL(f);
     });
     var bi=h("button","lk",s.i?"Change icon":"Icon");bi.type="button";bi.addEventListener("click",function(){fi.click();});
-    c.appendChild(sel);c.appendChild(bi);
+    var ed=h("button","lk","Edit");ed.type="button";ed.setAttribute("aria-label","Edit "+s.n);
+    ed.addEventListener("click",function(){
+      var f=h("form"),n=h("input"),u=h("input"),ok=h("button","btn","Save"),no=h("button","lk","Cancel"),er=h("p","err");
+      n.value=s.n;u.value=s.u;n.maxLength=40;n.setAttribute("aria-label","Site name");u.setAttribute("aria-label","Site link");no.type="button";
+      [n,u,ok,no,er].forEach(function(x){f.appendChild(x);});t.innerHTML="";t.appendChild(f);n.focus();
+      no.addEventListener("click",renderLinks);
+      f.addEventListener("submit",function(e){
+        e.preventDefault();var raw=u.value.trim();
+        if(raw&&!/^[a-z][a-z0-9+.-]*:/i.test(raw))raw="https://"+raw;
+        try{if(/^(javascript|data):/i.test(raw))throw 0;new URL(raw);}catch(x){er.textContent="That link doesn’t look right.";return;}
+        var cur=sites.filter(function(y){return y.u===s.u&&y.n===s.n;})[0]||s;
+        visits.forEach(function(v){if(v.u===cur.u)v.u=raw;});save("shelf-visits",visits);
+        cur.n=n.value.trim()||host(raw);cur.u=raw;saveSites();renderLinks();
+      });
+    });
+    c.appendChild(ed);c.appendChild(sel);c.appendChild(bi);
     if(s.i){var br=h("button","lk","Reset icon");br.type="button";br.addEventListener("click",function(){delete s.i;saveSites();renderLinks();});c.appendChild(br);}
     var x=h("button","lk","Remove");x.type="button";x.setAttribute("aria-label","Remove "+s.n);
     x.addEventListener("click",function(){sites=sites.filter(function(y){return y!==s;});saveSites();renderFolders();renderLinks();});
@@ -547,41 +536,37 @@ $("imf").addEventListener("submit",function(e){
   $("imerr").textContent=add?"Added "+add+(add===1?" quote":" quotes")+(dup?" ("+dup+" duplicates skipped).":"."):"No new quotes found. Paste one quote per line.";
 });
 /* ---------- sync ---------- */
-var cloud=null,uid=null,tm={};
+var TOKEN=(acc()[USER]||{}).t,ready=false,tm={};
 var DOCS={state:{get:function(){return{sites:sites,visits:visits,moments:moments};},set:function(d){if(Array.isArray(d.sites)){sites=d.sites;ls("qr-shelf-sites",sites);}if(Array.isArray(d.visits)){visits=d.visits;ls("shelf-visits",visits);}if(Array.isArray(d.moments)){moments=d.moments;ls("shelf-diary",moments);}}},quotes:{get:function(){return{mine:mine};},set:function(d){if(Array.isArray(d.mine)){mine=d.mine;ls("shelf-pepq",mine);}}}};
 function setSync(t){$("sync").textContent=t;}
 function upd(n){try{return parseInt(localStorage.getItem(K("shelf-upd-"+n))||"0",10)||0;}catch(e){return 0;}}
 function touch(n){var t=Date.now();try{localStorage.setItem(K("shelf-upd-"+n),String(t));}catch(e){}push(n,t);}
+function fail(x){
+  if(x.message.indexOf("signed out")>-1){var a=acc();delete a[USER];setAcc(a);endSession();location.reload();return;}
+  setSync("Couldn’t sync just now. Your data is safe on this device.");
+}
 function push(n,t){
-  if(!cloud||!uid)return;clearTimeout(tm[n]);
-  tm[n]=setTimeout(function(){var d=DOCS[n].get();d.updated=t;cloud.doc("data/users/"+uid+"/"+n+"_"+USER).set(d).then(function(){setSync("Synced across your devices.");}).catch(function(){setSync("Couldn’t sync just now. Your data is safe on this device.");});},1500);
+  if(!ready)return;clearTimeout(tm[n]);
+  tm[n]=setTimeout(function(){rpc("shelf_push",{t:TOKEN,d:n,body:DOCS[n].get(),at:t}).then(function(){setSync("Synced across your devices.");}).catch(fail);},800);
 }
 function renderAll(){renderFolders();renderLinks();renderPep();diaryAll();if(!$("stats").hidden)renderStats();}
 function pull(){
-  if(!cloud||!uid)return Promise.resolve();
-  return Promise.all(Object.keys(DOCS).map(function(n){
-    return cloud.doc("data/users/"+uid+"/"+n+"_"+USER).get().then(function(sn){
-      if(sn.metadata&&sn.metadata.fromCache)return 0;
-      var c=sn.exists?sn.data():null;
-      if(!c){push(n,upd(n)||Date.now());return 0;}
-      var cu=c.updated||0;
-      if(cu>upd(n)){DOCS[n].set(c);try{localStorage.setItem(K("shelf-upd-"+n),String(cu));}catch(e){}return 1;}
-      if(upd(n)>cu)push(n,upd(n));return 0;
+  if(!TOKEN){setSync("Guest profile: saved on this device only.");return;}
+  rpc("shelf_pull",{t:TOKEN}).then(function(all){
+    ready=true;var changed=false;
+    Object.keys(DOCS).forEach(function(n){
+      var c=all[n];
+      if(c&&c.updated>upd(n)){DOCS[n].set(c.data);try{localStorage.setItem(K("shelf-upd-"+n),String(c.updated));}catch(e){}changed=true;}
+      else if(!c||upd(n)>c.updated)push(n,upd(n)||Date.now());
     });
-  })).then(function(r){if(r.some(function(x){return x;}))renderAll();setSync("Synced across your devices.");}).catch(function(){setSync("Couldn’t reach sync. Your data is safe on this device.");});
-}
-var OFF="Sync is off here. Open this page while signed in to your Claude account, on each device, to keep them in step.";
-function initSync(){
-  if(typeof claude==="undefined"||!claude.use){setSync(OFF);return;}
-  setSync("Checking sync…");
-  Promise.all([claude.use("db"),claude.use("user")]).then(function(r){
-    if(!r[0]||!r[1]){setSync(OFF);return;}
-    return r[1].id().then(function(id){if(!id){setSync(OFF);return;}cloud=r[0];uid=id;return pull();});
-  }).catch(function(){setSync(OFF);});
+    if(changed)renderAll();setSync("Synced across your devices.");
+  }).catch(fail);
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden)pull();});
+window.addEventListener("online",pull);setInterval(function(){if(!document.hidden)pull();},30000);
 /* ---------- init ---------- */
-renderFolders();renderLinks();renderPick();diaryAll();renderPep();show(location.hash.slice(1));initSync();
+renderFolders();renderLinks();renderPick();diaryAll();renderPep();show(location.hash.slice(1));pull();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 })();
 </script>
 </body>
