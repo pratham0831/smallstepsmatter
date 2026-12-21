@@ -396,6 +396,47 @@ button:disabled{opacity:.5}
   .menu{color:var(--ink)}
 }
 </style>
+<style id="shelf-legibility-v1">
+/* Keep the scrapbook background, but put every piece of content on solid "paper" so nothing blends into the grid */
+:root{--paper:rgba(255,252,247,.96);--paper-line:rgba(70,40,45,.22)}
+h1{
+  display:inline-block;position:relative;padding:.04em .18em .08em;margin:20px 0 16px;
+  background:var(--paper);border:1px solid var(--paper-line);border-radius:6px;
+  box-shadow:0 14px 30px rgba(40,15,20,.28),0 2px 0 rgba(255,255,255,.7) inset;
+  transform:rotate(-1.4deg);color:var(--ink);
+}
+h1::before{content:"";position:absolute;top:-12px;left:50%;width:84px;height:22px;margin-left:-42px;
+  background:rgba(122,31,43,.78);transform:rotate(2.5deg);border-radius:2px;box-shadow:0 2px 4px rgba(40,15,20,.25)}
+.top{background:var(--paper)!important;border:1px solid var(--paper-line)!important;box-shadow:0 12px 28px rgba(40,15,20,.26)!important;backdrop-filter:blur(8px)}
+.tag{color:var(--ink)!important;font-weight:600}
+nav button{color:var(--ink)!important;font-weight:600}
+nav button[aria-current="page"]{color:#fff!important}
+.menu{background:var(--paper)!important;color:var(--ink)!important;border-color:var(--paper-line)!important}
+.panel,.tile{
+  background:var(--paper)!important;border:1px solid var(--paper-line)!important;
+  box-shadow:0 14px 32px rgba(40,15,20,.26),inset 0 1px rgba(255,255,255,.9)!important;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.panel h2,#flag>h2{color:var(--acc-dk)!important;text-shadow:none!important}
+#flag>h2{display:inline-block;background:var(--paper);padding:4px 16px;border-radius:6px;border:1px solid var(--paper-line);box-shadow:0 8px 18px rgba(40,15,20,.2)}
+.sync{background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--paper-line)!important;font-weight:500;box-shadow:0 4px 10px rgba(40,15,20,.15)}
+#sync{display:inline-block;background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--paper-line);border-radius:999px;padding:5px 14px;font-weight:500;opacity:1!important;text-shadow:none!important;box-shadow:0 4px 10px rgba(40,15,20,.18)}
+#sync:empty{display:none}
+.streak{box-shadow:0 4px 10px rgba(40,15,20,.25)}
+.empty{color:#4a3a3e}
+.chip{background:var(--paper);color:var(--ink);border-color:var(--paper-line);font-weight:500}
+.chip[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#topv,#subs{text-shadow:none!important}
+.lbl,.meta,.host,.qa,.day,.cal-w{color:var(--ink)}
+.entry{background:rgba(255,255,255,.9);border-color:var(--paper-line)}
+.cal-d{background:rgba(122,31,43,.08)}
+.ha{color:#4a3a3e}
+input,textarea,select{background:#fff;border-color:rgba(70,40,45,.35)}
+input::placeholder,textarea::placeholder{color:rgba(43,35,38,.6)}
+.lk{color:var(--ink);text-decoration-color:rgba(43,35,38,.5)}
+.track{background:rgba(122,31,43,.18)}
+@media(max-width:700px){nav{background:var(--paper)!important}h1{transform:rotate(-1deg)}}
+</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
