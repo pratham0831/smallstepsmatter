@@ -358,7 +358,7 @@ function chip(label,color,on,fn,count){var b=h("button","chip");b.type="button";
 var CATS=[{k:"wow",l:"Wow",c:"var(--wow)"},{k:"hurt",l:"It hurt",c:"var(--hurt)"},{k:"learn",l:"Learning",c:"var(--learn)"}];
 function cat(k){return CATS.filter(function(c){return c.k===k;})[0]||CATS[0];}
 /* ---------- navigation ---------- */
-var VIEW="links";
+var VIEW="links",SUBV="do";
 var VIEWS=["flag","links","diary","grades","pep","util","stats"];
 function show(n){
   if(VIEWS.indexOf(n)<0)n="links";
@@ -566,8 +566,9 @@ BUILT=BUILT.concat(window.SHELF_QUOTES||[]);
 function pick1(ex){var p=pool(),n,k=0;do{n=p[Math.floor(Math.random()*p.length)];k++;}while(p.length>2&&k<40&&ex.some(function(e){return e&&e.x===n.x;}));return n;}
 function shuffle(){ps.cur=ps.next&&ps.next.x?ps.next:pick1([]);ps.next=pick1([ps.cur]);ps.at=Date.now();savePs();}
 function hang(){
-  var p=pool().filter(function(q){return !ps.cur||q.x!==ps.cur.x;});if(!p.length)return;
-  var slot=Math.floor(Date.now()/((ps.every||45)*60000)),q=p[(slot*7+Math.max(0,VIEWS.indexOf(VIEW)))%p.length];
+  var seen={};if(ps.cur)seen[ps.cur.x]=1;var p=pool().filter(function(q){if(seen[q.x])return false;return seen[q.x]=true;});if(!p.length)return;
+  var slot=Math.floor(Date.now()/((ps.every||45)*60000)),i=Math.max(0,VIEWS.indexOf(VIEW));if(VIEW==="util"&&SUBV!=="do")i=VIEWS.length+(SUBV==="feel"?0:1);
+  var q=p[(slot*11+i)%p.length];
   $("hq").textContent="“"+q.x+"”";$("ha").textContent=q.a?"— "+q.a:"";
 }
 function renderPep(){
@@ -730,7 +731,7 @@ function boom(e){
     p.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+(Math.random()*90-45)+"vw,"+(Math.random()*90-45)+"vh) rotate("+(Math.random()*720)+"deg)",opacity:0}],1400).onfinish=function(){this.effect.target.remove();};}
 }
 var SUBS=[["do","⚡ Do"],["feel","💛 Feel"],["future","🔮 Future"]];
-function sub(k){var c=$("subs");c.innerHTML="";SUBS.forEach(function(x){$("sub-"+x[0]).hidden=x[0]!==k;c.appendChild(chip(x[1],null,x[0]===k,function(){sub(x[0]);}));});}
+function sub(k){SUBV=k;hang();var c=$("subs");c.innerHTML="";SUBS.forEach(function(x){$("sub-"+x[0]).hidden=x[0]!==k;c.appendChild(chip(x[1],null,x[0]===k,function(){sub(x[0]);}));});}
 sub("do");
 $("shred").addEventListener("click",function(){if(!$("rage").value.trim())return;$("rage").value="";boom("🧻");});
 $("crack").addEventListener("click",function(){$("fort").textContent=rand1(["Future you says: start now, thank me later.","A small win is hiding in your next 25 minutes.","Someone would love a text from you today.","The thing you’re avoiding is smaller than it looks.","Snack first. Then greatness."]);boom("🥠");});
