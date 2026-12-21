@@ -154,6 +154,24 @@ details summary{min-height:44px;display:flex;align-items:center}
 .gt{width:100%;border-collapse:collapse;margin-bottom:10px;table-layout:fixed}.gt th{font-size:.72rem;text-transform:uppercase;text-align:left;padding:6px 3px;border-bottom:2px solid var(--cream)}.gt td{padding:4px 3px;border-bottom:1px solid var(--glass-line)}.gt th:first-child{width:38%}.gt th:last-child{width:34px}.gt input{width:100%;padding:8px 6px}
 .gres{text-align:center;margin-top:16px}#gnum{font-size:clamp(3rem,14vw,5.5rem);font-weight:700;line-height:1}#gbar{height:12px;border-radius:9px;background:var(--glass-line);overflow:hidden;margin:12px 0}#gfill{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef6b57,#f2b84b,#8fd3a8);transition:width .5s}#gres{font-size:1.25rem;font-weight:700}
 </style>
+<style>@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,500;1,800&display=swap");
+.panel h2,#flag>h2,#hq,.quote{font-family:Fraunces,Georgia,serif;font-style:italic}
+.panel h2,#flag>h2{font-size:1.45rem;font-weight:800;color:#f2b84b}
+#flag>h2{font-size:2rem}
+.tile b,.tile strong,.gres p{font-weight:800}
+.lbl{font-style:italic}
+.panel,.tile{background:rgba(35,22,13,.9)!important;border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.sync,#flag>h2,#topv,#subs{text-shadow:0 1px 4px #000,0 0 10px #000}
+.sync{color:var(--cream)!important;opacity:1!important;background:rgba(35,22,13,.88);padding:6px 10px;border-radius:8px}
+.sync:empty{display:none}
+.what{font-size:.75rem;margin:-4px 0 8px;display:block}.whatp{font-style:italic;margin:0 0 10px;color:#f2b84b}
+#float{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#float span{position:absolute;bottom:-10vh;font-size:2rem;opacity:.35;animation:rise 22s linear infinite}
+@keyframes rise{to{transform:translateY(-120vh) rotate(360deg)}}
+main,.top,h1{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){#float{display:none}}
+@media (max-width:700px){.lbl,.sync{font-size:.95rem}.panel{padding:14px}.panel input,.panel textarea,#links input,#links select{flex:1 1 100%;width:100%}.gt input{min-width:0}.gt th{font-size:.62rem}}
+</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
@@ -184,7 +202,7 @@ details summary{min-height:44px;display:flex;align-items:center}
 
 <section id="flag" hidden>
 <h2>Flagship Features</h2>
-<div class="panel" style="margin-bottom:14px"><h2>How was today?</h2><p class="lbl">Mood (1 low, 5 great)</p><div class="chips" id="rm"></div><p class="lbl">Satisfaction with the day</p><div class="chips" id="rs"></div><svg id="graph" viewBox="0 0 320 150" style="width:100%;max-width:640px" role="img" aria-label="Mood and satisfaction over 14 days"></svg><p class="lbl"><span style="color:#c9563c">● Mood</span> &nbsp; <span style="color:#2f7d64">● Satisfaction</span> · last 14 days</p><p id="corr" style="font-weight:700"></p></div>
+<div class="panel" style="margin-bottom:14px"><h2>How was today?</h2><p class="lbl">Mood (1 low, 5 great)</p><div class="chips" id="rm"></div><p class="lbl">Satisfaction with the day</p><div class="chips" id="rs"></div><svg id="graph" viewBox="0 0 320 150" style="width:100%;max-width:640px" role="img" aria-label="Mood and satisfaction over 14 days"></svg><p class="lbl"><span style="color:#c9563c">● Mood</span> &nbsp; <span style="color:#8fd3a8">● Satisfaction</span> · last 14 days</p><p id="corr" style="font-weight:700"></p></div>
 <div class="panel" style="margin-bottom:14px"><h2>Exam countdown</h2><form id="exf"><input id="exn" placeholder="Exam or event" aria-label="Event" maxlength="40" required><input id="exd" type="date" aria-label="Date" required><input id="ext" type="time" aria-label="Time (optional)"><button class="btn">Add</button></form><div id="exl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Time capsule</h2><form id="cpf"><textarea id="cpx" placeholder="Dear future me…" aria-label="Message" required></textarea><input id="cpd" type="date" aria-label="Open on" required><button class="btn">Seal it</button></form><div id="cpl"></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Rage shredder</h2><textarea id="rage" placeholder="What’s annoying you? This is never saved." aria-label="Rant"></textarea><button class="btn" id="shred" type="button">SHRED IT</button></div>
@@ -691,7 +709,7 @@ function renderDays(){
     [1,2,3,4,5].forEach(function(n){box.appendChild(chip(String(n),null,(d[today]||{})[f[1]]===n,function(){(d[today]||(d[today]={}))[f[1]]=n;keepX();}));});
   });
   var g="";for(var v=1;v<=5;v++){var gy=130-(v-1)*29;g+='<line x1="20" x2="310" y1="'+gy+'" y2="'+gy+'" stroke="currentColor" opacity=".15"/><text x="6" y="'+(gy+3)+'" font-size="9" fill="currentColor">'+v+'</text>';}
-  [["m","#c9563c",0],["s","#2f7d64",3]].forEach(function(f){
+  [["m","#c9563c",0],["s","#8fd3a8",3]].forEach(function(f){
     var pts=[];for(var i=0;i<14;i++){var day=new Date();day.setDate(day.getDate()-13+i);var val=Number((d[dk(day)]||{})[f[0]]);if(val>=1&&val<=5){var x=26+i*21.5+f[2],y=130-(val-1)*29;pts.push(x+","+y);g+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="'+f[1]+'"/>';}}
     if(pts.length>1)g+='<polyline fill="none" stroke="'+f[1]+'" stroke-width="2" points="'+pts.join(" ")+'"/>';
   });
@@ -752,9 +770,20 @@ $("foc").addEventListener("click",function(){
     if(!l){clearInterval(ft);ft=null;b.textContent="Start focusing";extra.plants=(extra.plants||0)+1;keepX();boom("🌳");}
   },500);
 });
+/* ---------- what is it + floating things ---------- */
+var WHAT={"How was today?":"Rate your day and see how mood and satisfaction move together.","Exam countdown":"A live timer showing how long is left until your exam or event.","Time capsule":"Write to your future self; it stays hidden until the date you choose.","Rage shredder":"Type what’s bugging you and destroy it. Nothing is saved.","Calculate your grades":"Enter credits and expected grade points to see your SGPA.","Focus mat":"Focus for 25 minutes and grow a plant.","Spin my break":"Can’t decide how to take a break? Let the wheel pick.","Panic button":"Bad day? See your happy moments again.","Mood weather":"Your last week of diary moods, shown as a forecast.","Brain dump":"Sticky notes for random thoughts, so your head stays clear.","Fortune cookie":"A tiny random nudge to keep you going."};
+document.querySelectorAll(".panel h2").forEach(function(t){
+  var text=WHAT[t.textContent];if(!text)return;
+  var b=h("button","lk what","What is it?"),p=h("p","whatp",text);b.type="button";p.hidden=true;b.setAttribute("aria-expanded","false");
+  b.addEventListener("click",function(){p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));});
+  t.after(b,p);
+});
+var fl=h("div");fl.id="float";fl.setAttribute("aria-hidden","true");
+["📚","✏️","⭐","🍃","☕","📎","✨","🎈"].forEach(function(e,i){var x=h("span",null,e);x.style.left=(i*12.5+3)+"%";x.style.animationDelay=(-i*2.9)+"s";x.style.animationDuration=(18+i%4*4)+"s";fl.appendChild(x);});
+document.body.appendChild(fl);
 /* ---------- init ---------- */
 renderUtil();renderFolders();renderLinks();renderPick();diaryAll();renderPep();show("links");pull();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
 })();
 </script>
 </body>
