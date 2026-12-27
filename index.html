@@ -1081,7 +1081,7 @@ function renderConfessions(){
     rows.forEach(function(c){
       var item=h("div","dev-conf"),msg=devText("p","",c.message);
       msg.style.cssText="white-space:pre-wrap;margin:12px 0 2px";
-      item.appendChild(msg);item.appendChild(devText("p","lbl",devDate(c.created_at)));box.appendChild(item);
+      item.appendChild(devText("p","lbl","From: "+(c.name||"Anonymous")));item.appendChild(msg);item.appendChild(devText("p","lbl",devDate(c.created_at)));box.appendChild(item);
     });
     status.textContent=rows.length?"Newest first.":"No confessions yet.";
   }).catch(function(){status.textContent="Could not load confessions. Sign in again as the admin.";});
