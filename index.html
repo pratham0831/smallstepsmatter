@@ -512,6 +512,28 @@ main section:not([hidden]),#util>div[id^=sub-]:not([hidden]){animation:none!impo
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 
+<style id="shelf-mobile-v3">
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(30,15,18,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:min(480px,100%);background:#fffdf9;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.sheet p{margin:0;font-weight:700;overflow-wrap:anywhere}
+.sheet a,.sheet button{display:block;text-align:center;padding:14px;border-radius:12px;border:1px solid rgba(71,43,47,.18);font:inherit;font-weight:600;text-decoration:none;color:#30272a;background:#fff}
+.sheet a.first{background:#792632;color:#fff}
+@media(max-width:700px){
+ main{padding:8px 12px calc(92px + env(safe-area-inset-bottom,0px))}
+ .top{display:block;margin:0;padding:0;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:static}
+ .tag,.menu{display:none!important}
+ nav,.top.open nav{display:flex!important;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 18px rgba(49,29,32,.14);scrollbar-width:none}
+ nav button{flex:0 0 auto;text-align:center;white-space:nowrap;padding:0 14px}
+ h1{font-size:2.4rem!important;margin:8px 0 12px!important}
+ .hang{padding-top:0;margin-bottom:12px}.hang .pin,.hang .strings{display:none}
+ .hang .card{padding:14px 16px}.hq{font-size:1.1rem}.ha{font-size:.85rem}
+ .tile{padding:12px!important;gap:6px}
+ .ctl{gap:4px;flex-wrap:nowrap;overflow-x:auto}.ctl>*{flex:0 0 auto}.ctl .lk,.ctl select{font-size:.85rem}
+ #topv{flex-wrap:nowrap;overflow-x:auto}#topv>*{flex:0 0 auto;white-space:nowrap}
+ #dlapp{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;right:12px!important;padding:8px 14px;font-size:.85rem}
+ #links:not([hidden]){display:flex;flex-direction:column}#links>#f{order:9;margin-top:14px}
+}
+</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
@@ -801,7 +823,6 @@ function renderFolders(){
 function renderTop(){
   var box=$("topv"),c={};box.innerHTML="";visits.forEach(function(v){c[v.u]=(c[v.u]||0)+1;});
   var top=sites.filter(function(x){return c[x.u];}).sort(function(a,b){return c[b.u]-c[a.u];}).slice(0,5);
-  if(top.length)box.appendChild(h("span","lbl","Most visited"));
   var favs=sites.filter(function(x){return x.fav;});
   if(favs.length){box.appendChild(h("span","quick-label","Favourites"));favs.forEach(function(x){var a=h("a","chip",x.n);a.href=x.u;a.target="_blank";a.rel="noopener";a.style.textDecoration="none";a.addEventListener("click",function(){visits.push({u:x.u,t:Date.now()});save("shelf-visits",visits);setTimeout(renderTop,500);});box.appendChild(a);});}
   if(top.length){box.appendChild(h("span","quick-label","Most visited"));top.forEach(function(x){var a=h("a","chip",x.n);a.href=x.u;a.target="_blank";a.rel="noopener";a.style.textDecoration="none";a.addEventListener("click",function(){visits.push({u:x.u,t:Date.now()});save("shelf-visits",visits);setTimeout(renderTop,500);});box.appendChild(a);});}
@@ -1215,7 +1236,7 @@ document.querySelectorAll(".panel h2").forEach(function(t){
 /* ---------- install (no automatic scroll or background motion) ---------- */
 var standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(!standalone){
-  var ask=null,dl=h("button","btn","⬇ Download app");dl.type="button";dl.style.cssText="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 6px 18px #0008";
+  var ask=null,dl=h("button","btn","⬇ Download app");dl.type="button";dl.id="dlapp";dl.style.cssText="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 6px 18px #0008";
   window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ask=e;});
   window.addEventListener("appinstalled",function(){dl.remove();});
   dl.addEventListener("click",function(){
@@ -1231,3 +1252,23 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{update
 </script>
 
 </html>
+<script>
+/* Phones: ask whether to open a link in its app or in Chrome */
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("main a[href^='http']");
+  if(!a||!window.matchMedia("(pointer:coarse)").matches)return;
+  e.preventDefault();
+  var u=new URL(a.href),android=/Android/i.test(navigator.userAgent),ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var rest=u.host+u.pathname+u.search,scheme=u.protocol.slice(0,-1);
+  var end=";S.browser_fallback_url="+encodeURIComponent(u.href)+";end";
+  var app=android?"intent://"+rest+"#Intent;scheme="+scheme+";action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE"+end:u.href;
+  var chrome=android?"intent://"+rest+"#Intent;scheme="+scheme+";package=com.android.chrome"+end:ios?(scheme==="https"?"googlechromes://":"googlechrome://")+rest:u.href;
+  var back=document.createElement("div"),box=document.createElement("div"),t=document.createElement("p");
+  back.className="sheet";box.setAttribute("role","dialog");box.setAttribute("aria-label","Open link");t.textContent="Open "+u.hostname;box.appendChild(t);
+  function opt(label,href,cls){var l=document.createElement("a");l.textContent=label;l.href=href;l.className=cls||"";if(/^https?:/.test(href)){l.target="_blank";l.rel="noopener";}l.addEventListener("click",function(ev){ev.stopPropagation();setTimeout(function(){back.remove();},300);});box.appendChild(l);}
+  opt("Open in app",app,"first");opt("Open in Chrome",chrome);
+  var x=document.createElement("button");x.type="button";x.textContent="Cancel";x.onclick=function(){back.remove();};box.appendChild(x);
+  back.onclick=function(ev){if(ev.target===back)back.remove();};
+  back.appendChild(box);document.body.appendChild(back);
+});
+</script>
