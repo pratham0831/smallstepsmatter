@@ -658,6 +658,7 @@ main section:not([hidden]),#util>div[id^=sub-]:not([hidden]){animation:none!impo
     </div>
     <p class="lbl" id="dev-status" role="status" aria-live="polite">Ready to load.</p>
   </div>
+  <div class="panel" style="margin-bottom:14px"><h2>Confessions</h2><p class="lbl" id="dev-conf-status" role="status"></p><div id="dev-confessions"></div></div>
   <div id="dev-metrics" class="bar-row"></div>
   <div class="panel" style="margin-bottom:14px"><h2>Registered users</h2><div id="dev-users"></div></div>
   <div class="panel" style="margin-bottom:14px"><h2>Recent logins</h2><div id="dev-logins"></div></div>
@@ -1072,8 +1073,22 @@ function devPanel(parent,title,lines){
   lines.forEach(function(line){list.appendChild(devText("p","lbl",line));});
   wrap.appendChild(list);parent.appendChild(wrap);
 }
+function renderConfessions(){
+  var box=$("dev-confessions"),status=$("dev-conf-status");
+  status.textContent="Loading confessions…";
+  rpc("shelf_admin_confessions",{t:TOKEN}).then(function(rows){
+    box.textContent="";
+    rows.forEach(function(c){
+      var item=h("div","dev-conf"),msg=devText("p","",c.message);
+      msg.style.cssText="white-space:pre-wrap;margin:12px 0 2px";
+      item.appendChild(msg);item.appendChild(devText("p","lbl",devDate(c.created_at)));box.appendChild(item);
+    });
+    status.textContent=rows.length?"Newest first.":"No confessions yet.";
+  }).catch(function(){status.textContent="Could not load confessions. Sign in again as the admin.";});
+}
 function renderDeveloper(){
   if(USER!=="prathamatic"||!TOKEN)return;
+  renderConfessions();
   $("dev-status").textContent="Loading dashboard…";
   $("dev-refresh").disabled=true;
   rpc("shelf_admin_overview",{t:TOKEN}).then(function(data){
