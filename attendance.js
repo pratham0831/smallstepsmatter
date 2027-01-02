@@ -1,6 +1,6 @@
 /* Attendance tracker (DU theory + tutorial). Data lives in extra.att, so it syncs with the rest of the site. */
 (function(){
-var TH=[66.66,70,75,80,85],root,D,keep,mon=new Date(),pen=0,sel="0t",P={a:"",n:"",left:"",go:""};
+var TH=[66.66,70,75,80,85],root,D,keep,mon=new Date(),pen=0,mock=null,mockDays=15+Math.floor(Math.random()*6),sel="0t",P={a:"",n:"",left:"",go:""};
 mon.setDate(1);
 var COL=["#8a6d1d","#2f7a48","#2f62a3","#9c3f63","#6a4c9c","#1f7a7a"];
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -22,11 +22,19 @@ function keys(){var o=[];for(var i=0;i<D.names.length;i++)o.push(i+"t",i+"u");re
 function sass(p){return p==null?"No classes logged. Schrödinger’s attendance.":p>=85?"Full marks behaviour. Who even are you?":p>=80?"So close to the top. Don’t get comfy.":p>=75?"Respectable. Not legendary.":p>=70?"Living on the edge, bestie.":p>=66.66?"Hanging by a thread. Go to class.":"Below the line. The canteen won’t give you marks.";}
 function done(){keep();draw();}
 function mark(id,i,type){var d=D.log[id]||(D.log[id]={});
-  if(pen===2){delete d[i+"t"];delete d[i+"u"];}else{var e=d[i+type]||(d[i+type]=[0,0]);e[pen]++;}
+  if(pen===2){delete d[i+"t"];delete d[i+"u"];}else{delete d[i+(type==="t"?"u":"t")];d[i+type]=pen?[0,1]:[1,0];}
   if(!Object.keys(d).length)delete D.log[id];done();}
-function drop(i){if(!window.confirm("Remove "+D.names[i]+" and its attendance?"))return;
+function drop(i){mock=null;if(!window.confirm("Remove "+D.names[i]+" and its attendance?"))return;
   function shift(o){var r={};Object.keys(o).forEach(function(k){var x=parseInt(k,10);if(x!==i)r[(x>i?x-1:x)+k.slice(-1)]=o[k];});return r;}
   D.names.splice(i,1);D.base=shift(D.base);Object.keys(D.log).forEach(function(d){D.log[d]=shift(D.log[d]);if(!Object.keys(D.log[d]).length)delete D.log[d];});sel="0t";done();}
+/* one entry per subject per day */
+function cap(){Object.keys(D.log).forEach(function(d){var e=D.log[d];D.names.forEach(function(_,i){var k=e[i+"t"]?i+"t":i+"u";if(!e[k])return;e[k]=e[k][0]?[1,0]:[0,1];if(k===i+"t")delete e[i+"u"];});});}
+/* random future days on a copy, never saved */
+function makeMock(){var log={},d=new Date(),made=0;Object.keys(D.log).forEach(function(k){log[k]=D.log[k];});
+  var last=Object.keys(log).sort().pop();if(last&&last>iso(d))d=new Date(last+"T12:00:00");
+  while(made<mockDays){d.setDate(d.getDate()+1);if(!d.getDay())continue;var e=log[iso(d)]={};
+    D.names.forEach(function(_,i){if(Math.random()<.7)e[i+(Math.random()<.75?"t":"u")]=Math.random()<.78?[1,0]:[0,1];});made++;}
+  mock=log;draw();}
 /* one tap = theory, two or three quick taps = tutorial */
 function tap(b,id,i){var n=0,wait;b.onclick=function(){n++;b.classList.add("tapped");clearTimeout(wait);wait=setTimeout(function(){var c=n;n=0;mark(id,i,c>1&&pen!==2?"u":"t");},380);};}
 function subject(grid,n,i){
@@ -40,8 +48,8 @@ function subject(grid,n,i){
   var last=new Date(mon.getFullYear(),m+1,0).getDate();
   for(var j=1;j<=last;j++)(function(j){
     var id=iso(new Date(mon.getFullYear(),m,j)),e=D.log[id]||{},marks="",p=0,a=0;
-    [["t","T"],["u","U"]].forEach(function(k){var v=e[i+k[0]];if(v){p+=v[0];a+=v[1];marks+=k[1]+(v[0]?"✓"+(v[0]>1?v[0]:""):"")+(v[1]?"✗"+(v[1]>1?v[1]:""):"")+" ";}});
-    var b=btn("",(p&&a?"mix":p?"yes":a?"no":"")+(id===today?" on":""));b.setAttribute("aria-label",n+", "+id+" "+marks);
+    var k=e[i+"t"]?"t":e[i+"u"]?"u":"";if(k){var v=e[i+k];p=v[0];a=v[1];marks=(k==="t"?"Th ":"Tut ")+(p?"✓":"✗");}
+    var b=btn("",(p?"yes":a?"no":"")+(k==="u"?" tut":"")+(id===today?" on":""));b.setAttribute("aria-label",n+", "+id+" "+marks);
     add(b,el("b",null,j),el("small",null,marks.trim()));tap(b,id,i);add(g,b);
   })(j);
 }
@@ -49,12 +57,14 @@ function subject(grid,n,i){
 function draw(){
   var y=window.scrollY;root.innerHTML="";
   var c=card("Attendance: show up or show marks"),m=mon.getMonth();
-  add(c,el("p","lbl","Choose a pen, then tap a date: once for theory (T), twice or thrice quickly for tutorial (U). Every go adds one class."));
+  add(c,el("p","lbl","Choose a pen, then tap a date: once for theory (T), twice or thrice quickly for tutorial (U). One entry per subject per day; tapping again replaces it."));
+  var key=add(c,el("div","att-key")).lastChild;
+  [["yes","Th ✓","1 tap: theory (square)"],["yes tut","Tut ✓","2 taps: tutorial (circle)"],["no","✗","Red means absent"]].forEach(function(x){add(key,add(el("span"),el("i",x[0],x[1]),el("em",null,x[2])));});
   var pens=add(c,el("div","att-names")).lastChild;
   ["✓ Present","✗ Absent","Erase day"].forEach(function(x,i){var b=btn(x,pen===i?["yes","no","mix"][i]:"",function(){pen=i;draw();});b.setAttribute("aria-pressed",pen===i);add(pens,b);});
   var bar=add(c,el("div","att-bar")).lastChild;
   add(bar,btn("‹","lk",function(){mon.setMonth(m-1);draw();}),el("b",null,mon.toLocaleString("en-IN",{month:"long",year:"numeric"})),btn("›","lk",function(){mon.setMonth(m+1);draw();}));
-  var grid=add(c,el("div","att-grid")).lastChild;
+  var grid=add(c,el("div","att-grid")).lastChild,len=D.names.length;grid.style.setProperty("--c",len<4?len:Math.ceil(len/2));
   D.names.forEach(function(n,i){subject(grid,n,i);});
   if(D.names.length<10)add(c,btn("+ Add subject","att-go",function(){var k=1;while(D.names.indexOf("Subject "+k)>-1)k++;D.names.push("Subject "+k);done();}));
   var det=add(c,el("details")).lastChild;det.open=!!D.open;det.ontoggle=function(){D.open=det.open;};
@@ -62,12 +72,19 @@ function draw(){
   keys().forEach(function(k){var b=D.base[k]||["",""],r=add(det,el("div","att-row")).lastChild;add(r,el("span",null,name(k)));
     [0,1].forEach(function(i){add(r,inp("number",b[i],i?"Held":"Attended",function(v){var x=D.base[k]||(D.base[k]=["",""]);x[i]=v;if(+x[0]>+x[1]&&x[1]!=="")x[0]=x[1];done();}));});});
 
-  c=card("The report card");var sum=0,max=0,rows=[],text=[];
+  var real=D;if(mock)D={names:real.names,base:real.base,log:mock};
+  c=card(mock?"Mock report: "+mockDays+" random days ahead":"The report card");
+  if(mock)add(c,el("p","att-say","Pretend data. The report, graphs and verdict below are a preview; your real attendance is untouched."));
+  var sum=0,max=0,rows=[],text=[];
   D.names.forEach(function(n,i){var t=total(i+"t"),u=total(i+"u"),pt=pct(t[0],t[1]),pu=pct(u[0],u[1]),mt=marks(pt,"t"),mu=marks(pu,"u"),s=Math.round((mt+mu)*10)/10;
     sum+=s;max+=(t[1]?6:0)+(u[1]?5:0);rows.push([n,fm(pt),mt+"/6",fm(pu),mu+"/5",s+"/11"]);text.push(n+": theory "+fm(pt)+" ("+mt+"/6), tutorial "+fm(pu)+" ("+mu+"/5), total "+s+"/11");});
   table(c,["Subject","Theory %","Marks","Tut %","Marks","Sum"],rows);
   sum=Math.round(sum*10)/10;add(c,el("p","att-big",sum+" / "+D.names.length*11),el("p","lbl",max?"You hold "+sum+" of the "+max+" marks in play.":"Log a class and the drama begins."));
   add(c,btn("Copy report","att-go",function(){var b=this;navigator.clipboard.writeText(text.join("\n")+"\nTotal: "+sum+"/"+D.names.length*11).then(function(){b.textContent="Copied";},function(){b.textContent="Couldn’t copy";});}));
+
+  var mb=add(c,el("div","att-row")).lastChild,days=inp("number",mockDays,"Mock days",function(v){mockDays=Math.min(90,Math.max(1,Math.round(+v)||15));});days.min=1;days.max=90;
+  add(mb,el("span",null,"Mock: days to simulate"),days,btn(mock?"Reroll":"Show mock future","att-go",function(){D=real;makeMock();}));
+  if(mock)add(mb,btn("Back to real","att-go",function(){mock=null;draw();}));
 
   c=card("Graphs");add(c,el("p","lbl","Green is 85%+, amber 66.66%+, red is trouble."));
   keys().forEach(function(k){var t=total(k),p=pct(t[0],t[1]),r=add(c,el("div","att-g")).lastChild,tr=el("i"),f=el("u",p>=85?"yes":p>=66.66?"mix":"no");f.style.width=(p||0)+"%";add(r,el("span",null,name(k)),add(tr,f),el("b",null,fm(p)));});
@@ -89,6 +106,7 @@ function draw(){
   best.slice(0,4).forEach(function(b){add(ol,el("li",null,name(b.k)+": attend the next "+b.q+" to hit "+b.x+"% and gain "+(Math.round(b.g*10)/10)+" marks."));});
   if(!best.length)add(ol,el("li",null,n||Object.keys(D.log).length?"Every logged class type is maxed. Protect it.":"Nothing to judge yet."));
 
+  D=real;
   c=card("Crystal ball");add(c,el("p","lbl","Type your own numbers. Nothing here changes your log."));
   var f=add(c,el("div","att-row")).lastChild;
   [["a","Attended"],["n","Total held"],["left","Classes left"],["go","Of those I’ll attend"]].forEach(function(x){add(f,inp("number",P[x[0]],x[1],function(v){P[x[0]]=v;setTimeout(draw,150);}));});
@@ -102,7 +120,7 @@ function draw(){
 }
 window.renderAtt=function(extra,save){
   root=document.getElementById("att");D=extra.att||(extra.att={});keep=save;
-  D.names=D.names||[1,2,3,4,5].map(function(i){return"Subject "+i;});D.log=D.log||{};D.base=D.base||{};
+  D.names=D.names||[1,2,3,4,5].map(function(i){return"Subject "+i;});D.log=D.log||{};D.base=D.base||{};cap();
   if(!root.contains(document.activeElement))draw();
 };
 })();
