@@ -16,7 +16,7 @@ function add(p){for(var i=1;i<arguments.length;i++)p.appendChild(arguments[i]);r
 function btn(x,c,f){var b=el("button",c,x);b.type="button";b.onclick=f;return b;}
 function inp(type,val,label,f){var i=el("input");i.type=type;i.value=val;i.setAttribute("aria-label",label);i.placeholder=label;if(type==="number")i.min=0;i.onchange=function(){f(i.value);};return i;}
 function card(title){var c=el("div","panel att");add(c,el("h2",null,title));add(root,c);return c;}
-function table(c,head,rows){var w=el("div","att-x"),t=el("table");[head].concat(rows).forEach(function(r,i){var tr=el("tr");r.forEach(function(v){add(tr,el(i?"td":"th",null,v));});add(t,tr);});add(c,add(w,t));}
+function table(c,head,rows){var w=el("div","att-x"),t=el("table");[head].concat(rows).forEach(function(r,i){var tr=el("tr");r.forEach(function(v){var td=el(i?"td":"th",null,v);td.setAttribute("data-l",head[tr.children.length]);add(tr,td);});add(t,tr);});add(c,add(w,t));}
 function name(k){return D.names[+k[0]]+(k[1]==="t"?" · Theory":" · Tutorial");}
 function keys(){var o=[];for(var i=0;i<D.names.length;i++)o.push(i+"t",i+"u");return o;}
 function sass(p){return p==null?"No classes logged. Schrödinger’s attendance.":p>=85?"Full marks behaviour. Who even are you?":p>=80?"So close to the top. Don’t get comfy.":p>=75?"Respectable. Not legendary.":p>=70?"Living on the edge, bestie.":p>=66.66?"Hanging by a thread. Go to class.":"Below the line. The canteen won’t give you marks.";}
@@ -57,10 +57,10 @@ function subject(grid,n,i){
 function draw(){
   var y=window.scrollY;root.innerHTML="";
   var c=card("Attendance: show up or show marks"),m=mon.getMonth();
-  add(c,el("p","lbl","Choose a pen, then tap a date: once for theory (T), twice or thrice quickly for tutorial (U). One entry per subject per day; tapping again replaces it."));
+  add(c,el("p","lbl","Choose a pen, then tap a date: once for theory (Th), double tap for tutorial (Tut). One entry per subject per day; tapping again replaces it."));
   var key=add(c,el("div","att-key")).lastChild;
   [["yes","Th ✓","1 tap: theory (square)"],["yes tut","Tut ✓","2 taps: tutorial (circle)"],["no","✗","Red means absent"]].forEach(function(x){add(key,add(el("span"),el("i",x[0],x[1]),el("em",null,x[2])));});
-  var pens=add(c,el("div","att-names")).lastChild;
+  var pens=add(c,el("div","att-pens")).lastChild;
   ["✓ Present","✗ Absent","Erase day"].forEach(function(x,i){var b=btn(x,pen===i?["yes","no","mix"][i]:"",function(){pen=i;draw();});b.setAttribute("aria-pressed",pen===i);add(pens,b);});
   var bar=add(c,el("div","att-bar")).lastChild;
   add(bar,btn("‹","lk",function(){mon.setMonth(m-1);draw();}),el("b",null,mon.toLocaleString("en-IN",{month:"long",year:"numeric"})),btn("›","lk",function(){mon.setMonth(m+1);draw();}));

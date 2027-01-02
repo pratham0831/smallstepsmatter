@@ -584,7 +584,16 @@ main section:not([hidden]),#util>div[id^=sub-]:not([hidden]){animation:none!impo
 .att-card .att-cal button.tut{border-radius:50%;box-shadow:inset 0 0 0 2px #fff}.att-card .att-cal small{font-size:.58rem}
 .att-key{display:flex;flex-wrap:wrap;gap:12px}.att-key span{display:flex;align-items:center;gap:6px;font-size:.85rem}.att-key em{font-style:normal}.att-key i{display:grid;place-items:center;width:42px;height:42px;border-radius:8px;font-style:normal;font-size:.7rem;color:#fff}.att-key i.yes{background:#2f9e63}.att-key i.no{background:#d14c42}.att-key i.tut{border-radius:50%;box-shadow:inset 0 0 0 2px #fff}
 @media(min-width:700px){.att-card{flex-basis:calc(50% - 6px)}}
-@media(min-width:1000px){.att-card{flex-basis:calc((100% - (var(--c) - 1)*12px)/var(--c))}}</style>
+@media(min-width:1000px){.att-card{flex-basis:calc((100% - (var(--c) - 1)*12px)/var(--c))}}
+.att-pens{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:699px){
+#att .panel{padding:12px}.att-key{flex-direction:column;gap:8px}.att-key i{width:34px;height:34px}
+.att-card{padding:8px}.att-card .att-cal{padding:4px;gap:2px}.att-card .att-cal button{min-height:46px;padding:0}.att-bar button{min-width:56px}
+.att-row{gap:8px;padding:8px 0;border-bottom:1px solid var(--paper-line)}.att-row span{flex:1 1 100%}.att .att-row input{flex:1 1 calc(50% - 8px);width:auto;font-size:16px}.att .att-row .att-go,.att>.att-go,.att select{width:100%}.att select{min-height:44px;font-size:16px}
+.att table,.att tbody,.att tr,.att td{display:block}.att tr:first-child{display:none}.att tr{border:1px solid var(--paper-line);border-radius:12px;padding:6px 10px;margin-bottom:8px}
+.att td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:0}.att td::before{content:attr(data-l);opacity:.65}.att td:first-child{font-weight:700}.att td:first-child::before{content:none}
+.att-g{grid-template-columns:1fr 58px;gap:4px 8px}.att-g span{grid-column:1/-1}
+}</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
