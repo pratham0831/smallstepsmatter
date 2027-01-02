@@ -9,6 +9,7 @@
 <script src="config.js"></script>
 <script src="quotes.js"></script>
 <script src="attendance.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
 <meta name="claude:search" content="A personal start page with a simple username and password profile login and four sections: a shelf of one-tap links with folders, search, app icons and custom icons; a hanging featured quote at the top, a daily diary with a streak for moments tagged Wow, It hurt or Learning; visit statistics with a weekly look-back; and a Pep Talk section that rotates motivational quotes. Styled like a wood desk with a green cutting mat and cork coaster. Saved in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -602,7 +603,15 @@ main section:not([hidden]),#util>div[id^=sub-]:not([hidden]){animation:none!impo
 .att[hidden]{display:none!important}.att-stats,.att-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.att-tabs{grid-template-columns:repeat(4,1fr)}.att-stats div{padding:10px 6px;border-radius:12px;background:rgba(121,38,50,.07);text-align:center}.att-stats b{display:block;font-size:1.35rem;color:#792632}.att-stats span{font-size:.75rem}
 .att-today{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}.att-tabs button{min-width:0;font-size:.82rem;padding:4px}
 .att-pick{grid-template-columns:1fr 1fr}.att-pick .c-none{grid-column:1/-1}.att-card .att-cal button.hol{opacity:.35;cursor:default}.att-card .att-cal button small{min-height:12px}
-.att-card .att-cal button{min-height:44px!important;justify-content:center}.att .att-card .att-cal button.c-tp{background:#1f8a54;color:#fff!important}.att .att-card .att-cal button.c-ta{background:#d13f3f;color:#fff!important}.att .att-card .att-cal button.c-up{background:#2563c9;color:#fff!important}.att .att-card .att-cal button.c-ua{background:#f08c1a;color:#231505!important}</style>
+.att-card .att-cal button{min-height:44px!important;justify-content:center}.att .att-card .att-cal button.c-tp{background:#1f8a54;color:#fff!important}.att .att-card .att-cal button.c-ta{background:#d13f3f;color:#fff!important}.att .att-card .att-cal button.c-up{background:#2563c9;color:#fff!important}.att .att-card .att-cal button.c-ua{background:#f08c1a;color:#231505!important}
+#att,#att *,.att-pop *{letter-spacing:0!important;word-spacing:0}#att,#att p,#att h2,#att h3,#att button,.att-pop{line-height:1.25}#att .att>*{margin:0 0 8px}
+#att .att-card{border-radius:22px;padding:12px;box-shadow:0 5px 14px rgba(0,0,0,.18);font-family:Fredoka,Outfit,sans-serif}
+#att .att-head{align-items:center;gap:10px}.att-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:12px;background:rgba(0,0,0,.28);font-size:1.25rem}.att-mid{flex:1;min-width:0}
+#att .att-mid input{width:100%!important;min-height:0;padding:0;margin:0;border:0;background:transparent;color:#fff;font:600 16px Fredoka,sans-serif}#att .att-mid small{opacity:.75}
+#att .att-head .att-tick{flex:0 0 44px;width:44px;height:44px;min-width:0;min-height:0;border-radius:50%;border:2px dashed rgba(255,255,255,.45);background:transparent;color:#ffffffaa;font-size:1.1rem}
+#att .att-sub{margin:8px 0;font-size:.74rem;opacity:.8;color:#fff}#att .att-in{background:rgba(10,8,14,.35);border-radius:14px;padding:6px}#att .att-card .att-cal{background:none;padding:0;gap:2px}.att-cal span{font-size:.7rem;opacity:.7}
+#att .att-card .att-cal button{min-height:36px!important;line-height:1;gap:1px;border-radius:9px;color:#ffffffc0}#att .att-card .att-cal button.on{outline:2px solid #ff7a63}#att .att-card .att-cal button.hol{opacity:.3}
+#att .att-foot{margin:6px 2px 0;font:.9rem 'Patrick Hand',cursive;color:#ffffffb0}#att .att-card .att-x-btn{display:block;margin:4px 0 0 auto;min-height:32px;background:none;border:0;color:#ffffff90;font-size:.75rem}#att .att-card .att-head .att-tick.c-tp{background:#1f8a54;border-style:solid;color:#fff}#att .att-card .att-head .att-tick.c-ta{background:#d13f3f;border-style:solid;color:#fff}#att .att-card .att-head .att-tick.c-up{background:#2563c9;border-style:solid;color:#fff}#att .att-card .att-head .att-tick.c-ua{background:#f08c1a;border-style:solid;color:#fff}</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>

@@ -62,22 +62,25 @@ function makeMock(){var log={},d=new Date(),made=0;Object.keys(D.log).forEach(fu
   while(made<mockDays){d.setDate(d.getDate()+1);if(off(iso(d)))continue;var e=log[iso(d)]={};
     D.names.forEach(function(_,i){var r=Math.random();if(r<.75)e[i+(r<.55?"t":"u")]=Math.random()<.78?[1,0]:[0,1];});made++;}
   mock=log;draw();}
+var BG=["#463a1d","#26402d","#24344c","#482a3b","#382d52","#1e4041"],ICON=["📖","🌱","🧮","💡","🎯","🧪"];
 function subject(grid,n,i){
-  var c=add(grid,el("div","att-card")).lastChild,m=mon.getMonth(),today=iso(new Date());c.style.background=COL[i%COL.length];
-  var head=add(c,el("div","att-head")).lastChild;
-  add(head,inp("text",n,"Subject "+(i+1)+" name",function(v){D.names[i]=v.trim()||"Subject "+(i+1);done();}));
-  if(D.names.length>1){var x=btn("✕","att-x-btn",function(){drop(i);});x.setAttribute("aria-label","Remove "+n);add(head,x);}
-  var t=total(i+"t"),u=total(i+"u");add(c,el("p","att-sub","Theory "+t[0]+"/"+t[1]+" ("+fm(pct(t[0],t[1]))+") | Tutorial "+u[0]+"/"+u[1]+" ("+fm(pct(u[0],u[1]))+")"));
-  var g=add(c,el("div","att-cal")).lastChild;"MTWTFSS".split("").forEach(function(w){add(g,el("span",null,w));});
-  for(var s=(mon.getDay()+6)%7;s>0;s--)add(g,el("span"));
+  var c=add(grid,el("div","att-card")).lastChild,m=mon.getMonth(),today=iso(new Date());c.style.background=BG[i%BG.length];
+  var streak=0;Object.keys(D.log).sort().forEach(function(d){var e=D.log[d],v=e[i+"t"]||e[i+"u"];if(v)streak=v[0]?streak+1:0;});
+  var head=add(c,el("div","att-head")).lastChild,mid=el("div","att-mid");
+  var tick=btn("✓","att-tick "+state(today,i).c,function(){ask(today,i);});tick.disabled=off(today);tick.setAttribute("aria-label",off(today)?"Holiday today":"Mark today for "+n);
+  add(mid,inp("text",n,"Subject "+(i+1)+" name",function(v){D.names[i]=v.trim()||"Subject "+(i+1);done();}),el("small",null,"🔥 "+streak+" in a row"));
+  add(head,el("span","att-icon",ICON[i%ICON.length]),mid,tick);
+  var t=total(i+"t"),u=total(i+"u");add(c,el("p","att-sub","Theory "+t[0]+"/"+t[1]+", "+fm(pct(t[0],t[1]))+" · Tutorial "+u[0]+"/"+u[1]+", "+fm(pct(u[0],u[1]))));
+  var box=add(c,el("div","att-in")).lastChild,g=add(box,el("div","att-cal")).lastChild,count=0;"MTWTFSS".split("").forEach(function(w){add(g,el("span",null,w));});
+  for(var q=(mon.getDay()+6)%7;q>0;q--)add(g,el("span"));
   var last=new Date(mon.getFullYear(),m+1,0).getDate();
   for(var j=1;j<=last;j++)(function(j){
-    var id=iso(new Date(mon.getFullYear(),m,j)),e=D.log[id]||{},marks="",p=0,a=0;
-    var st=state(id,i),hol=off(id),b=btn("",(hol?"hol":st.c)+(id===today?" on":""),function(){ask(id,i);});b.disabled=hol;
-    add(b,el("b",null,j),el("small",null,hol?"":st.s));b.setAttribute("aria-label",n+", "+id+": "+(hol?"Holiday":st.w));add(g,b);
+    var id=iso(new Date(mon.getFullYear(),m,j)),st=state(id,i),hol=off(id),b=btn("",(hol?"hol":st.c)+(id===today?" on":""),function(){ask(id,i);});b.disabled=hol;if(st.s)count++;
+    add(b,el("b",null,j));if(st.s&&!hol)add(b,el("small",null,st.s));b.setAttribute("aria-label",n+", "+id+": "+(hol?"Holiday":st.w));add(g,b);
   })(j);
+  add(box,el("p","att-foot",count+(count===1?" class":" classes")+" this month. tap a day if you forgot to fill it"));
+  if(D.names.length>1)add(c,btn("✕ remove","att-x-btn",function(){drop(i);}));
 }
-
 function draw(){
   var y=window.scrollY;root.innerHTML="";
   overview();
