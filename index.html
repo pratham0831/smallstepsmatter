@@ -9,6 +9,7 @@
 <script src="config.js"></script>
 <script src="quotes.js"></script>
 <script src="attendance.js"></script>
+<script src="push.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
 <meta name="claude:search" content="A personal start page with a simple username and password profile login and four sections: a shelf of one-tap links with folders, search, app icons and custom icons; a hanging featured quote at the top, a daily diary with a streak for moments tagged Wow, It hurt or Learning; visit statistics with a weekly look-back; and a Pep Talk section that rotates motivational quotes. Styled like a wood desk with a green cutting mat and cork coaster. Saved in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -620,7 +621,8 @@ main section:not([hidden]),#util>div[id^=sub-]:not([hidden]){animation:none!impo
 #att .att-tabs{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}.att-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#att .att-days button{min-width:0;padding:0}
 #att .att-slot{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;padding:12px;border-radius:16px;background:#24344c;color:#fff;font-family:Fredoka,Outfit,sans-serif}#att .att-slot:nth-of-type(odd){background:#382d52}#att .att-slot.next{outline:3px solid #ff7a63}.att-slot small{display:block;opacity:.75;font-size:.75rem}.att-time{border-right:1px solid rgba(255,255,255,.2)}
 #att .att-slot{grid-template-columns:76px 1fr auto}#att .att-slot .att-x-btn{background:none;border:0;color:#fff;min-width:32px}
-#att textarea,#att input[type=file],#att .att-row label{display:block;width:100%;box-sizing:border-box;font-size:16px}#att .att-row label{flex:1 1 130px}#att .att-row label input{width:100%}</style>
+#att textarea,#att input[type=file],#att .att-row label{display:block;width:100%;box-sizing:border-box;font-size:16px}#att .att-row label{flex:1 1 130px}#att .att-row label input{width:100%}
+#att .att>label,#att .att label select{display:block;width:100%}#att .att label input{display:block;width:100%;box-sizing:border-box;font-size:16px}#att .att .att-x-btn.off{color:inherit;border:0;background:none}</style>
 </head>
 <body>
 <div class="desk" aria-hidden="true"><div class="mat"></div><div class="cork"></div><div class="pencil"></div></div>
@@ -1245,7 +1247,7 @@ function goalOut(){
   o.textContent=msg;
 }
 GOAL.forEach(function(f){$(f[0]).addEventListener("input",function(){(extra.goal||(extra.goal={}))[f[1]]=this.value;save("shelf-extra",extra);goalOut();});});
-function renderGrades(){window.renderAtt&&window.renderAtt(extra,function(){save("shelf-extra",extra);});GOAL.forEach(function(f){var el=$(f[0]);if(document.activeElement!==el)el.value=(extra.goal||{})[f[1]]||"";});goalOut();
+function renderGrades(){window.SHELF_TOKEN=TOKEN,window.renderAtt&&window.renderAtt(extra,function(){save("shelf-extra",extra);});GOAL.forEach(function(f){var el=$(f[0]);if(document.activeElement!==el)el.value=(extra.goal||{})[f[1]]||"";});goalOut();
   var box=$("gl");box.innerHTML="";
   gradeRows().forEach(function(r){
     var row=h("tr"),pts=h("td");

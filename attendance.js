@@ -111,7 +111,7 @@ function overview(){
   else{add(c,el("h3",null,"Mark today: "+nice(today)));var g=add(c,el("div","att-today")).lastChild;
     var wd=new Date().getDay(),at=function(n){var t=slot(n,wd);return t?t.a:2000;};D.names.map(function(x,i){return[x,i];}).sort(function(p,q){return at(p[0])-at(q[0]);}).forEach(function(p){var st=state(today,p[1]),t=slot(p[0],wd);add(g,btn((t?hm(t.a)+" · ":"")+p[0]+(t&&t.r?" ("+t.r+")":"")+": "+(st.s?st.w:"tap to mark"),st.c,function(){ask(today,p[1]);}));});}
   var tabs=add(c,el("div","att-tabs")).lastChild;
-  [["cal","Calendar"],["tt","Timetable"],["rep","Report"],["mon","Months"],["plan","Planner"]].forEach(function(x){var b=btn(x[1],tab===x[0]?"att-go":"",function(){tab=x[0];draw();});b.setAttribute("aria-pressed",tab===x[0]);add(tabs,b);});
+  [["cal","Calendar"],["tt","Timetable"],["rep","Report"],["mon","Months"],["plan","Planner"],["rem","Reminders"]].forEach(function(x){var b=btn(x[1],tab===x[0]?"att-go":"",function(){tab=x[0];draw();});b.setAttribute("aria-pressed",tab===x[0]);add(tabs,b);});
   if(mock)add(c,el("p","att-say","Mock mode is on: Report, Months and Planner show pretend data."));
 }
 /* random future days on a copy, never saved */
@@ -158,6 +158,7 @@ function draw(){
     [0,1].forEach(function(i){add(r,inp("number",b[i],i?"Held":"Attended",function(v){var x=D.base[k]||(D.base[k]=["",""]);x[i]=v;if(+x[0]>+x[1]&&x[1]!=="")x[0]=x[1];done();}));});});
 
   timetable();
+  if(window.pushCard)window.pushCard(card("Reminders","rem"),D,keep,draw);
   var real=D;if(mock)D={names:real.names,base:real.base,log:mock};
   c=card(mock?"Mock report: "+mockDays+" random days ahead":"The report card","rep");
   if(mock)add(c,el("p","att-say","Pretend data. The report, graphs and verdict below are a preview; your real attendance is untouched."));
