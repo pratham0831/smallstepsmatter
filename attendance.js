@@ -26,6 +26,21 @@ function drop(i){mock=null;if(!window.confirm("Remove "+D.names[i]+" and its att
   D.names.splice(i,1);D.base=shift(D.base);Object.keys(D.log).forEach(function(d){D.log[d]=shift(D.log[d]);if(!Object.keys(D.log[d]).length)delete D.log[d];});sel="0t";done();}
 /* tap a date: a pop-up asks about theory and tutorial; anything left empty is "not held" */
 var TYPES=[["t","Theory"],["u","Tutorial"]];
+/* Section A timetable, same Monday to Friday: name, teacher, room, start, end (minutes) */
+var TT=[["Cost & Management Accounting","Shipra Agrawal","R-201",630,690],["Microeconomics","Cherry Uppal","R-201",690,750],["Principles of Marketing","Kavita","R-201",870,930],["Social Media Analytics","Komal Singharia","R-306",990,1050]],dayPick=0;
+function hm(m){var h=Math.floor(m/60);return((h%12)||12)+":"+String(m%60).padStart(2,"0")+(h<12?" AM":" PM");}
+function slot(n){return TT.filter(function(x){return x[0]===n;})[0];}
+function used(i){return Object.keys(D.log).some(function(d){return D.log[d][i+"t"]||D.log[d][i+"u"];})||["t","u"].some(function(k){var b=D.base[i+k];return b&&(+b[0]||+b[1]);});}
+/* rename the first four subjects; drop extra ones only when they hold nothing */
+function applyTT(){TT.forEach(function(x,i){D.names[i]=x[0];});for(var i=D.names.length-1;i>=TT.length;i--){if(used(i)||!/^Subject \d+$/.test(D.names[i]))break;D.names.pop();}D.tt=1;}
+function timetable(){
+  var c=card("Timetable","tt"),d=new Date(),w=d.getDay(),min=d.getHours()*60+d.getMinutes(),sel=dayPick||(w>0&&w<6?w:1);
+  var days=add(c,el("div","att-days")).lastChild;["Mon","Tue","Wed","Thu","Fri"].forEach(function(x,i){var b=btn(x,sel===i+1?"att-go":"",function(){dayPick=i+1;draw();});b.setAttribute("aria-pressed",sel===i+1);add(days,b);});
+  var next=sel===w&&TT.filter(function(x){return x[4]>min;})[0];
+  TT.forEach(function(x){var r=add(c,el("div","att-slot"+(x===next?" next":""))).lastChild;
+    add(r,add(el("div","att-time"),el("b",null,hm(x[3])),el("small",null,hm(x[4]))),add(el("div"),el("strong",null,x[0]),el("small",null,x[1]+" · "+x[2]+(x===next?(min>=x[3]?" · On now":" · Up next"):""))));});
+  if(D.names.slice(0,4).join()!==TT.map(function(x){return x[0];}).join())add(c,btn("Use these as my attendance subjects","att-go",function(){if(window.confirm("Rename your first four subjects to match the timetable? Their attendance stays.")){applyTT();done();}}));
+}
 function off(d){var w=new Date(d+"T12:00:00").getDay();return w===0||w===6;}
 function nice(d){return new Date(d+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});}
 /* holidays never count, and a subject has at most one class a day */
@@ -65,9 +80,9 @@ function overview(){
   var today=iso(new Date());
   if(off(today))add(c,el("p","att-say","It’s the weekend. Holiday, nothing to mark."));
   else{add(c,el("h3",null,"Mark today: "+nice(today)));var g=add(c,el("div","att-today")).lastChild;
-    D.names.forEach(function(x,i){var st=state(today,i);add(g,btn(x+": "+(st.s?st.w:"tap to mark"),st.c,function(){ask(today,i);}));});}
+    var at=function(n){var t=slot(n);return t?t[3]:2000;};D.names.map(function(x,i){return[x,i];}).sort(function(p,q){return at(p[0])-at(q[0]);}).forEach(function(p){var st=state(today,p[1]),t=slot(p[0]);add(g,btn((t?hm(t[3])+" · ":"")+p[0]+(t?" ("+t[2]+")":"")+": "+(st.s?st.w:"tap to mark"),st.c,function(){ask(today,p[1]);}));});}
   var tabs=add(c,el("div","att-tabs")).lastChild;
-  [["cal","Calendar"],["rep","Report"],["mon","Months"],["plan","Planner"]].forEach(function(x){var b=btn(x[1],tab===x[0]?"att-go":"",function(){tab=x[0];draw();});b.setAttribute("aria-pressed",tab===x[0]);add(tabs,b);});
+  [["cal","Calendar"],["tt","Timetable"],["rep","Report"],["mon","Months"],["plan","Planner"]].forEach(function(x){var b=btn(x[1],tab===x[0]?"att-go":"",function(){tab=x[0];draw();});b.setAttribute("aria-pressed",tab===x[0]);add(tabs,b);});
   if(mock)add(c,el("p","att-say","Mock mode is on: Report, Months and Planner show pretend data."));
 }
 /* random future days on a copy, never saved */
@@ -113,6 +128,7 @@ function draw(){
   keys().forEach(function(k){var b=D.base[k]||["",""],r=add(det,el("div","att-row")).lastChild;add(r,el("span",null,name(k)));
     [0,1].forEach(function(i){add(r,inp("number",b[i],i?"Held":"Attended",function(v){var x=D.base[k]||(D.base[k]=["",""]);x[i]=v;if(+x[0]>+x[1]&&x[1]!=="")x[0]=x[1];done();}));});});
 
+  timetable();
   var real=D;if(mock)D={names:real.names,base:real.base,log:mock};
   c=card(mock?"Mock report: "+mockDays+" random days ahead":"The report card","rep");
   if(mock)add(c,el("p","att-say","Pretend data. The report, graphs and verdict below are a preview; your real attendance is untouched."));
@@ -177,6 +193,7 @@ function draw(){
 window.renderAtt=function(extra,save){
   root=document.getElementById("att");D=extra.att||(extra.att={});keep=save;
   D.names=D.names||[1,2,3,4,5].map(function(i){return"Subject "+i;});D.log=D.log||{};D.base=D.base||{};tidy();
+  if(!D.tt&&D.names.every(function(n){return/^Subject \d+$/.test(n);})){applyTT();keep();}
   if(!root.contains(document.activeElement))draw();
 };
 })();
