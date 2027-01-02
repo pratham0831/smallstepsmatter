@@ -35,7 +35,7 @@ function ask(id,i){
   var back=el("div","att-pop"),box=el("div");box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Attendance for "+id);
   function close(){back.remove();document.removeEventListener("keydown",esc);}
   function esc(e){if(e.key==="Escape")close();}
-  function set(k,v){var d=D.log[id]||(D.log[id]={});delete d[i+"t"];delete d[i+"u"];if(k)d[i+k]=v;if(!Object.keys(d).length)delete D.log[id];close();done();}
+  function set(k,v){var before=streakOf(null).now,d=D.log[id]||(D.log[id]={});delete d[i+"t"];delete d[i+"u"];if(k)d[i+k]=v;if(!Object.keys(d).length)delete D.log[id];close();done();var now=streakOf(null).now;if(now>before&&STEP.indexOf(now)>-1)cheer(now);}
   add(box,el("h3",null,D.names[i]),el("p",null,nice(id)+". What happened?"));
   var r=add(box,el("div","att-pick")).lastChild,now=state(id,i).w;
   TYPES.forEach(function(t){[1,0].forEach(function(p){var w=t[1]+(p?" present":" absent");add(r,btn((w===now?"● ":"")+w,"c-"+t[0]+(p?"p":"a"),function(){set(t[0],p?[1,0]:[0,1]);}));});});
@@ -44,9 +44,23 @@ function ask(id,i){
   back.onclick=function(e){if(e.target===back)close();};document.addEventListener("keydown",esc);
   add(back,box);add(document.body,back);box.querySelector("button").focus();
 }
+/* a streak grows with each day attended, breaks on an absence, and ignores days with no class */
+var STEP=[3,7,14,21,30,50,100],BADGE=["Spark","Warm","On fire","Blazing","Unstoppable","Legend","Mythical"];
+function streakOf(i){var now=0,best=0,hist=[],today=iso(new Date());
+  Object.keys(D.log).sort().forEach(function(d){if(d>today)return;var v=Object.keys(D.log[d]).filter(function(k){return i==null||parseInt(k,10)===i;}).map(function(k){return D.log[d][k];});if(!v.length)return;
+    var ok=v.every(function(x){return x[0];});now=ok?now+1:0;best=Math.max(best,now);hist.push(ok);});
+  var n=0;while(n<STEP.length-1&&now>=STEP[n])n++;var got=STEP.filter(function(x){return best>=x;}).length;
+  return{now:now,best:best,hist:hist.slice(-10),next:STEP[n],badge:got?BADGE[got-1]:"",fill:Math.min(100,now/STEP[n]*100)};}
+function meter(s,unit){var w=el("div","att-meter"),bar=el("i"),f=el("u");f.style.width=s.fill+"%";add(bar,f);
+  add(w,bar,el("small",null,s.now>=s.next?"Top badge reached":(s.next-s.now)+" more "+unit+" to reach "+s.next));return w;}
+function banner(c){var s=streakOf(null),b=add(c,el("div","att-streak"+(s.now?" lit":""))).lastChild;
+  add(b,el("span","att-flame",s.now?"🔥":"🪵"),el("b",null,s.now),el("strong",null,"day streak"+(s.badge?" · "+s.badge:"")),
+    el("small",null,s.now?"Best: "+s.best+". One absence resets it.":s.best?"Streak broke. Your best was "+s.best+". Win it back.":"Attend a class to light the fire."),meter(s,"days"));
+  var dots=add(b,el("div","att-dots")).lastChild;s.hist.forEach(function(ok){add(dots,el("i",ok?"ok":"miss",ok?"✓":"✗"));});}
+function cheer(n){var t=el("div","att-cheer","🔥 "+n+"-day streak! "+BADGE[STEP.indexOf(n)]+" unlocked.");t.setAttribute("role","status");add(document.body,t);setTimeout(function(){t.remove();},3200);}
 function overview(){
   var a=0,n=0,m=0,max=0,low=0;keys().forEach(function(k){var t=total(k);if(!t[1])return;var p=pct(t[0],t[1]);a+=t[0];n+=t[1];m+=marks(p,k[1]);max+=k[1]==="t"?6:5;if(p<75)low++;});
-  var c=card("Your attendance"),s=add(c,el("div","att-stats")).lastChild;
+  var c=card("Your attendance");banner(c);var s=add(c,el("div","att-stats")).lastChild;
   [[fm(pct(a,n)),"Overall"],[(Math.round(m*10)/10)+"/"+max,"Marks in hand"],[low,"Below 75%"]].forEach(function(x){add(s,add(el("div"),el("b",null,x[0]),el("span",null,x[1])));});
   var today=iso(new Date());
   if(off(today))add(c,el("p","att-say","It’s the weekend. Holiday, nothing to mark."));
@@ -65,11 +79,12 @@ function makeMock(){var log={},d=new Date(),made=0;Object.keys(D.log).forEach(fu
 var BG=["#463a1d","#26402d","#24344c","#482a3b","#382d52","#1e4041"],ICON=["📖","🌱","🧮","💡","🎯","🧪"];
 function subject(grid,n,i){
   var c=add(grid,el("div","att-card")).lastChild,m=mon.getMonth(),today=iso(new Date());c.style.background=BG[i%BG.length];
-  var streak=0;Object.keys(D.log).sort().forEach(function(d){var e=D.log[d],v=e[i+"t"]||e[i+"u"];if(v)streak=v[0]?streak+1:0;});
+  var sk=streakOf(i);
   var head=add(c,el("div","att-head")).lastChild,mid=el("div","att-mid");
   var tick=btn("✓","att-tick "+state(today,i).c,function(){ask(today,i);});tick.disabled=off(today);tick.setAttribute("aria-label",off(today)?"Holiday today":"Mark today for "+n);
-  add(mid,inp("text",n,"Subject "+(i+1)+" name",function(v){D.names[i]=v.trim()||"Subject "+(i+1);done();}),el("small",null,"🔥 "+streak+" in a row"));
+  add(mid,inp("text",n,"Subject "+(i+1)+" name",function(v){D.names[i]=v.trim()||"Subject "+(i+1);done();}),el("small",null,(sk.now?"🔥 ":"🪵 ")+sk.now+" in a row · best "+sk.best+(sk.badge?" · "+sk.badge:"")));
   add(head,el("span","att-icon",ICON[i%ICON.length]),mid,tick);
+  add(c,meter(sk,"classes"));
   var t=total(i+"t"),u=total(i+"u");add(c,el("p","att-sub","Theory "+t[0]+"/"+t[1]+", "+fm(pct(t[0],t[1]))+" · Tutorial "+u[0]+"/"+u[1]+", "+fm(pct(u[0],u[1]))));
   var box=add(c,el("div","att-in")).lastChild,g=add(box,el("div","att-cal")).lastChild,count=0;"MTWTFSS".split("").forEach(function(w){add(g,el("span",null,w));});
   for(var q=(mon.getDay()+6)%7;q>0;q--)add(g,el("span"));
