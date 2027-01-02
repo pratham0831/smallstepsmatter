@@ -1,9 +1,9 @@
 /* Attendance tracker (DU theory + tutorial). Data lives in extra.att, so it syncs with the rest of the site. */
 (function(){
-var TH=[66.66,70,75,80,85],root,D,keep,mon=new Date(),day,sel="0t",P={a:"",n:"",left:"",go:""};
+var TH=[66.66,70,75,80,85],root,D,keep,mon=new Date(),pen=0,sel="0t",P={a:"",n:"",left:"",go:""};
 mon.setDate(1);
+var COL=["#8a6d1d","#2f7a48","#2f62a3","#9c3f63","#6a4c9c","#1f7a7a"];
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-day=iso(new Date());
 function marks(p,type){if(p==null)return 0;for(var i=4;i>=0;i--)if(p+1e-9>=TH[i])return type==="t"?Math.round((i+1)*12)/10:i+1;return 0;}
 function pct(a,n){return n?a/n*100:null;}
 function fm(p){return p==null?"–":p.toFixed(1)+"%";}
@@ -18,31 +18,45 @@ function inp(type,val,label,f){var i=el("input");i.type=type;i.value=val;i.setAt
 function card(title){var c=el("div","panel att");add(c,el("h2",null,title));add(root,c);return c;}
 function table(c,head,rows){var w=el("div","att-x"),t=el("table");[head].concat(rows).forEach(function(r,i){var tr=el("tr");r.forEach(function(v){add(tr,el(i?"td":"th",null,v));});add(t,tr);});add(c,add(w,t));}
 function name(k){return D.names[+k[0]]+(k[1]==="t"?" · Theory":" · Tutorial");}
-function keys(){var o=[];for(var i=0;i<5;i++)o.push(i+"t",i+"u");return o;}
+function keys(){var o=[];for(var i=0;i<D.names.length;i++)o.push(i+"t",i+"u");return o;}
 function sass(p){return p==null?"No classes logged. Schrödinger’s attendance.":p>=85?"Full marks behaviour. Who even are you?":p>=80?"So close to the top. Don’t get comfy.":p>=75?"Respectable. Not legendary.":p>=70?"Living on the edge, bestie.":p>=66.66?"Hanging by a thread. Go to class.":"Below the line. The canteen won’t give you marks.";}
 function done(){keep();draw();}
-function mark(k,i,by){var d=D.log[day]||(D.log[day]={}),e=d[k]||(d[k]=[0,0]);e[i]=Math.max(0,e[i]+by);if(!e[0]&&!e[1])delete d[k];if(!Object.keys(d).length)delete D.log[day];done();}
+function mark(id,i,type){var d=D.log[id]||(D.log[id]={});
+  if(pen===2){delete d[i+"t"];delete d[i+"u"];}else{var e=d[i+type]||(d[i+type]=[0,0]);e[pen]++;}
+  if(!Object.keys(d).length)delete D.log[id];done();}
+function drop(i){if(!window.confirm("Remove "+D.names[i]+" and its attendance?"))return;
+  function shift(o){var r={};Object.keys(o).forEach(function(k){var x=parseInt(k,10);if(x!==i)r[(x>i?x-1:x)+k.slice(-1)]=o[k];});return r;}
+  D.names.splice(i,1);D.base=shift(D.base);Object.keys(D.log).forEach(function(d){D.log[d]=shift(D.log[d]);if(!Object.keys(D.log[d]).length)delete D.log[d];});sel="0t";done();}
+/* one tap = theory, two or three quick taps = tutorial */
+function tap(b,id,i){var n=0,wait;b.onclick=function(){n++;b.classList.add("tapped");clearTimeout(wait);wait=setTimeout(function(){var c=n;n=0;mark(id,i,c>1&&pen!==2?"u":"t");},380);};}
+function subject(grid,n,i){
+  var c=add(grid,el("div","att-card")).lastChild,m=mon.getMonth(),today=iso(new Date());c.style.background=COL[i%COL.length];
+  var head=add(c,el("div","att-head")).lastChild;
+  add(head,inp("text",n,"Subject "+(i+1)+" name",function(v){D.names[i]=v.trim()||"Subject "+(i+1);done();}));
+  if(D.names.length>1){var x=btn("✕","att-x-btn",function(){drop(i);});x.setAttribute("aria-label","Remove "+n);add(head,x);}
+  var t=total(i+"t"),u=total(i+"u");add(c,el("p","att-sub","Theory "+fm(pct(t[0],t[1]))+" | Tutorial "+fm(pct(u[0],u[1]))));
+  var g=add(c,el("div","att-cal")).lastChild;"MTWTFSS".split("").forEach(function(w){add(g,el("span",null,w));});
+  for(var s=(mon.getDay()+6)%7;s>0;s--)add(g,el("span"));
+  var last=new Date(mon.getFullYear(),m+1,0).getDate();
+  for(var j=1;j<=last;j++)(function(j){
+    var id=iso(new Date(mon.getFullYear(),m,j)),e=D.log[id]||{},marks="",p=0,a=0;
+    [["t","T"],["u","U"]].forEach(function(k){var v=e[i+k[0]];if(v){p+=v[0];a+=v[1];marks+=k[1]+(v[0]?"✓"+(v[0]>1?v[0]:""):"")+(v[1]?"✗"+(v[1]>1?v[1]:""):"")+" ";}});
+    var b=btn("",(p&&a?"mix":p?"yes":a?"no":"")+(id===today?" on":""));b.setAttribute("aria-label",n+", "+id+" "+marks);
+    add(b,el("b",null,j),el("small",null,marks.trim()));tap(b,id,i);add(g,b);
+  })(j);
+}
 
 function draw(){
   var y=window.scrollY;root.innerHTML="";
-  var c=card("Attendance: show up or show marks");
-  var names=add(c,el("div","att-names")).lastChild;
-  D.names.forEach(function(n,i){add(names,inp("text",n,"Subject "+(i+1)+" name",function(v){D.names[i]=v.trim()||"Subject "+(i+1);done();}));});
-  add(c,el("p","lbl","Pick a date on the calendar, then tap ✓ or ✗ once per class."));
-  var bar=add(c,el("div","att-bar")).lastChild,m=mon.getMonth();
+  var c=card("Attendance: show up or show marks"),m=mon.getMonth();
+  add(c,el("p","lbl","Choose a pen, then tap a date: once for theory (T), twice or thrice quickly for tutorial (U). Every go adds one class."));
+  var pens=add(c,el("div","att-names")).lastChild;
+  ["✓ Present","✗ Absent","Erase day"].forEach(function(x,i){var b=btn(x,pen===i?["yes","no","mix"][i]:"",function(){pen=i;draw();});b.setAttribute("aria-pressed",pen===i);add(pens,b);});
+  var bar=add(c,el("div","att-bar")).lastChild;
   add(bar,btn("‹","lk",function(){mon.setMonth(m-1);draw();}),el("b",null,mon.toLocaleString("en-IN",{month:"long",year:"numeric"})),btn("›","lk",function(){mon.setMonth(m+1);draw();}));
-  var g=add(c,el("div","att-cal")).lastChild;
-  "SMTWTFS".split("").forEach(function(x){add(g,el("span",null,x));});
-  for(var s=0;s<mon.getDay();s++)add(g,el("span"));
-  var last=new Date(mon.getFullYear(),m+1,0).getDate();
-  for(var j=1;j<=last;j++)(function(j){
-    var id=iso(new Date(mon.getFullYear(),m,j)),p=0,a=0,e=D.log[id]||{};Object.keys(e).forEach(function(k){p+=e[k][0];a+=e[k][1];});
-    var b=btn("",(p&&a?"mix":p?"yes":a?"no":"")+(id===day?" on":""),function(){day=id;draw();});
-    add(b,el("b",null,j),el("small",null,p||a?"✓"+p+" ✗"+a:""));add(g,b);
-  })(j);
-  add(c,el("h3",null,"Classes on "+day));
-  keys().forEach(function(k){var e=(D.log[day]||{})[k]||[0,0],r=add(c,el("div","att-row")).lastChild;
-    add(r,el("span",null,name(k)),btn("✓ "+e[0],"yes",function(){mark(k,0,1);}),btn("✗ "+e[1],"no",function(){mark(k,1,1);}),btn("Undo","lk",function(){var x=(D.log[day]||{})[k];if(x)mark(k,x[1]?1:0,-1);}));});
+  var grid=add(c,el("div","att-grid")).lastChild;
+  D.names.forEach(function(n,i){subject(grid,n,i);});
+  if(D.names.length<10)add(c,btn("+ Add subject","att-go",function(){var k=1;while(D.names.indexOf("Subject "+k)>-1)k++;D.names.push("Subject "+k);done();}));
   var det=add(c,el("details")).lastChild;det.open=!!D.open;det.ontoggle=function(){D.open=det.open;};
   add(det,el("summary",null,"Classes held before you started logging"));
   keys().forEach(function(k){var b=D.base[k]||["",""],r=add(det,el("div","att-row")).lastChild;add(r,el("span",null,name(k)));
@@ -52,8 +66,8 @@ function draw(){
   D.names.forEach(function(n,i){var t=total(i+"t"),u=total(i+"u"),pt=pct(t[0],t[1]),pu=pct(u[0],u[1]),mt=marks(pt,"t"),mu=marks(pu,"u"),s=Math.round((mt+mu)*10)/10;
     sum+=s;max+=(t[1]?6:0)+(u[1]?5:0);rows.push([n,fm(pt),mt+"/6",fm(pu),mu+"/5",s+"/11"]);text.push(n+": theory "+fm(pt)+" ("+mt+"/6), tutorial "+fm(pu)+" ("+mu+"/5), total "+s+"/11");});
   table(c,["Subject","Theory %","Marks","Tut %","Marks","Sum"],rows);
-  sum=Math.round(sum*10)/10;add(c,el("p","att-big",sum+" / 55"),el("p","lbl",max?"You hold "+sum+" of the "+max+" marks in play.":"Log a class and the drama begins."));
-  add(c,btn("Copy report","att-go",function(){var b=this;navigator.clipboard.writeText(text.join("\n")+"\nTotal: "+sum+"/55").then(function(){b.textContent="Copied";},function(){b.textContent="Couldn’t copy";});}));
+  sum=Math.round(sum*10)/10;add(c,el("p","att-big",sum+" / "+D.names.length*11),el("p","lbl",max?"You hold "+sum+" of the "+max+" marks in play.":"Log a class and the drama begins."));
+  add(c,btn("Copy report","att-go",function(){var b=this;navigator.clipboard.writeText(text.join("\n")+"\nTotal: "+sum+"/"+D.names.length*11).then(function(){b.textContent="Copied";},function(){b.textContent="Couldn’t copy";});}));
 
   c=card("Graphs");add(c,el("p","lbl","Green is 85%+, amber 66.66%+, red is trouble."));
   keys().forEach(function(k){var t=total(k),p=pct(t[0],t[1]),r=add(c,el("div","att-g")).lastChild,tr=el("i"),f=el("u",p>=85?"yes":p>=66.66?"mix":"no");f.style.width=(p||0)+"%";add(r,el("span",null,name(k)),add(tr,f),el("b",null,fm(p)));});
