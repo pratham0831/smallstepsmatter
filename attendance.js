@@ -26,20 +26,49 @@ function drop(i){mock=null;if(!window.confirm("Remove "+D.names[i]+" and its att
   D.names.splice(i,1);D.base=shift(D.base);Object.keys(D.log).forEach(function(d){D.log[d]=shift(D.log[d]);if(!Object.keys(D.log[d]).length)delete D.log[d];});sel="0t";done();}
 /* tap a date: a pop-up asks about theory and tutorial; anything left empty is "not held" */
 var TYPES=[["t","Theory"],["u","Tutorial"]];
-/* Section A timetable, same Monday to Friday: name, teacher, room, start, end (minutes) */
-var TT=[["Cost & Management Accounting","Shipra Agrawal","R-201",630,690],["Microeconomics","Cherry Uppal","R-201",690,750],["Principles of Marketing","Kavita","R-201",870,930],["Social Media Analytics","Komal Singharia","R-306",990,1050]],dayPick=0;
+/* each person’s own timetable lives in their synced data: D.table = [{d:1-5,s,a,b,r,t}] */
+var DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday"],dayPick=0,paste="",form={d:"0",s:"",a:"",b:"",r:""},note="";
 function hm(m){var h=Math.floor(m/60);return((h%12)||12)+":"+String(m%60).padStart(2,"0")+(h<12?" AM":" PM");}
-function slot(n){return TT.filter(function(x){return x[0]===n;})[0];}
+function slot(n,w){return(D.table||[]).filter(function(x){return x.s===n&&x.d===w;})[0];}
 function used(i){return Object.keys(D.log).some(function(d){return D.log[d][i+"t"]||D.log[d][i+"u"];})||["t","u"].some(function(k){var b=D.base[i+k];return b&&(+b[0]||+b[1]);});}
-/* rename the first four subjects; drop extra ones only when they hold nothing */
-function applyTT(){TT.forEach(function(x,i){D.names[i]=x[0];});for(var i=D.names.length-1;i>=TT.length;i--){if(used(i)||!/^Subject \d+$/.test(D.names[i]))break;D.names.pop();}D.tt=1;}
+/* add timetable subjects to attendance without moving any marked subject */
+function norm(x){return x.toLowerCase().replace(/&/g,"and").replace(/\s+/g," ").trim();}
+function syncNames(){D.table.forEach(function(x){var same=D.names.filter(function(n){return norm(n)===norm(x.s);})[0];if(same)x.s=same;else if(x.s===x.s.toUpperCase())x.s=x.s.toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();});});
+  var blank=function(i){return/^Subject \d+$/.test(D.names[i])&&!used(i);};
+  D.table.forEach(function(x){if(D.names.indexOf(x.s)>-1)return;for(var i=0;i<D.names.length;i++)if(blank(i)){D.names[i]=x.s;return;}if(D.names.length<10)D.names.push(x.s);});
+  for(var i=D.names.length-1;i>=0&&D.names.length>1;i--)if(blank(i)&&i===D.names.length-1)D.names.pop();}
+function mins(h,m,ap){h=+h;if(ap){h%=12;if(/p/i.test(ap))h+=12;}else if(h<8)h+=12;return h*60+(+m);}
+/* reads a copied college portal table, or lines like: Monday, Subject, 10:30-11:30, Room, Teacher */
+function parse(text){var out=[],T=/(\d{1,2})[:.](\d{2})\s*([ap]\.?\s?m\.?)?\s*(?:to|-|–)\s*(\d{1,2})[:.](\d{2})\s*([ap]\.?\s?m\.?)?/i;
+  text.split(/\r?\n/).forEach(function(line){var c=line.split(line.indexOf("\t")>-1?"\t":/[,|]/).map(function(x){return x.replace(/^"|"$/g,"").trim();}),di=-1,d=0;
+    c.forEach(function(x,i){DAYS.forEach(function(n,j){if(di<0&&x.toLowerCase().indexOf(n.slice(0,3).toLowerCase())===0&&x.length<=n.length){di=i;d=j+1;}});});
+    var m=line.match(T);if(di<0||!m)return;var portal=di>=3,name=portal?c[di-3]:c[di+1];if(!name)return;
+    out.push({d:d,s:name.slice(0,60),a:mins(m[1],m[2],m[3]),b:mins(m[4],m[5],m[6]),t:(portal?c[di-2]:c[di+4])||"",r:(portal?c[di+2]:c[di+3])||""});});
+  return out;}
+function load(text){var got=parse(text);if(!got.length){note="No classes found. Each line needs a weekday and a time like 10:30-11:30.";draw();return;}
+  if(D.table.length&&!window.confirm("Replace your current timetable?"))return;D.table=got;paste="";note="Added "+got.length+" classes.";syncNames();done();}
 function timetable(){
   var c=card("Timetable","tt"),d=new Date(),w=d.getDay(),min=d.getHours()*60+d.getMinutes(),sel=dayPick||(w>0&&w<6?w:1);
-  var days=add(c,el("div","att-days")).lastChild;["Mon","Tue","Wed","Thu","Fri"].forEach(function(x,i){var b=btn(x,sel===i+1?"att-go":"",function(){dayPick=i+1;draw();});b.setAttribute("aria-pressed",sel===i+1);add(days,b);});
-  var next=sel===w&&TT.filter(function(x){return x[4]>min;})[0];
-  TT.forEach(function(x){var r=add(c,el("div","att-slot"+(x===next?" next":""))).lastChild;
-    add(r,add(el("div","att-time"),el("b",null,hm(x[3])),el("small",null,hm(x[4]))),add(el("div"),el("strong",null,x[0]),el("small",null,x[1]+" · "+x[2]+(x===next?(min>=x[3]?" · On now":" · Up next"):""))));});
-  if(D.names.slice(0,4).join()!==TT.map(function(x){return x[0];}).join())add(c,btn("Use these as my attendance subjects","att-go",function(){if(window.confirm("Rename your first four subjects to match the timetable? Their attendance stays.")){applyTT();done();}}));
+  var days=add(c,el("div","att-days")).lastChild;DAYS.forEach(function(x,i){var b=btn(x.slice(0,3),sel===i+1?"att-go":"",function(){dayPick=i+1;draw();});b.setAttribute("aria-pressed",sel===i+1);add(days,b);});
+  var list=D.table.filter(function(x){return x.d===sel;}).sort(function(p,q){return p.a-q.a;}),next=sel===w&&list.filter(function(x){return x.b>min;})[0];
+  if(!list.length)add(c,el("p","att-say",D.table.length?"No classes on this day.":"No timetable yet. Add yours below."));
+  list.forEach(function(x){var r=add(c,el("div","att-slot"+(x===next?" next":""))).lastChild,info=[x.t,x.r,x===next?(min>=x.a?"On now":"Up next"):""].filter(Boolean).join(" · ");
+    var del=btn("✕","att-x-btn",function(){D.table.splice(D.table.indexOf(x),1);done();});del.setAttribute("aria-label","Remove "+x.s);
+    add(r,add(el("div","att-time"),el("b",null,hm(x.a)),el("small",null,hm(x.b))),add(el("div"),el("strong",null,x.s),el("small",null,info)),del);});
+
+  c=card("Add your timetable","tt");
+  add(c,el("p","lbl","Copy the table from your college portal and paste it here, or upload a .csv or .txt file. Photos and PDFs can’t be read."));
+  var area=el("textarea");area.rows=5;area.value=paste;area.setAttribute("aria-label","Paste timetable");area.placeholder="Monday, Economics, 10:30-11:30, R-101, Teacher";area.oninput=function(){paste=area.value;};add(c,area);
+  var file=el("input");file.type="file";file.accept=".csv,.txt,text/csv,text/plain";file.setAttribute("aria-label","Upload timetable file");file.onchange=function(){var f=file.files[0];if(!f)return;var r=new FileReader();r.onload=function(){load(String(r.result));};r.readAsText(f);};
+  add(c,btn("Import pasted timetable","att-go",function(){load(paste);}),file);
+  if(note)add(c,el("p","att-say",note));
+  add(c,el("h3",null,"Or add one class"));
+  var f=add(c,el("div","att-row")).lastChild,day=el("select");day.setAttribute("aria-label","Day");["Every weekday"].concat(DAYS).forEach(function(x,i){var o=el("option",null,x);o.value=i;add(day,o);});day.value=form.d;day.onchange=function(){form.d=day.value;};add(f,day);
+  [["s","text","Subject"],["a","time","Starts"],["b","time","Ends"],["r","text","Room (optional)"]].forEach(function(x){var i=el("input");i.type=x[1];i.value=form[x[0]];i.placeholder=x[2];i.setAttribute("aria-label",x[2]);i.oninput=function(){form[x[0]]=i.value;};add(f,add(el("label"),el("small",null,x[2]),i));});
+  add(c,btn("Add class","att-go",function(){var a=form.a.split(":"),b=form.b.split(":");
+    if(!form.s.trim()||!form.a||!form.b||form.b<=form.a){note="Enter a subject, a start time and a later end time.";draw();return;}
+    (form.d==="0"?[1,2,3,4,5]:[+form.d]).forEach(function(n){D.table.push({d:n,s:form.s.trim(),a:+a[0]*60+ +a[1],b:+b[0]*60+ +b[1],r:form.r.trim(),t:""});});
+    note="Class added.";form.s=form.r="";syncNames();done();}));
 }
 function off(d){var w=new Date(d+"T12:00:00").getDay();return w===0||w===6;}
 function nice(d){return new Date(d+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});}
@@ -80,7 +109,7 @@ function overview(){
   var today=iso(new Date());
   if(off(today))add(c,el("p","att-say","It’s the weekend. Holiday, nothing to mark."));
   else{add(c,el("h3",null,"Mark today: "+nice(today)));var g=add(c,el("div","att-today")).lastChild;
-    var at=function(n){var t=slot(n);return t?t[3]:2000;};D.names.map(function(x,i){return[x,i];}).sort(function(p,q){return at(p[0])-at(q[0]);}).forEach(function(p){var st=state(today,p[1]),t=slot(p[0]);add(g,btn((t?hm(t[3])+" · ":"")+p[0]+(t?" ("+t[2]+")":"")+": "+(st.s?st.w:"tap to mark"),st.c,function(){ask(today,p[1]);}));});}
+    var wd=new Date().getDay(),at=function(n){var t=slot(n,wd);return t?t.a:2000;};D.names.map(function(x,i){return[x,i];}).sort(function(p,q){return at(p[0])-at(q[0]);}).forEach(function(p){var st=state(today,p[1]),t=slot(p[0],wd);add(g,btn((t?hm(t.a)+" · ":"")+p[0]+(t&&t.r?" ("+t.r+")":"")+": "+(st.s?st.w:"tap to mark"),st.c,function(){ask(today,p[1]);}));});}
   var tabs=add(c,el("div","att-tabs")).lastChild;
   [["cal","Calendar"],["tt","Timetable"],["rep","Report"],["mon","Months"],["plan","Planner"]].forEach(function(x){var b=btn(x[1],tab===x[0]?"att-go":"",function(){tab=x[0];draw();});b.setAttribute("aria-pressed",tab===x[0]);add(tabs,b);});
   if(mock)add(c,el("p","att-say","Mock mode is on: Report, Months and Planner show pretend data."));
@@ -193,7 +222,7 @@ function draw(){
 window.renderAtt=function(extra,save){
   root=document.getElementById("att");D=extra.att||(extra.att={});keep=save;
   D.names=D.names||[1,2,3,4,5].map(function(i){return"Subject "+i;});D.log=D.log||{};D.base=D.base||{};tidy();
-  if(!D.tt&&D.names.every(function(n){return/^Subject \d+$/.test(n);})){applyTT();keep();}
+  D.table=D.table||[];
   if(!root.contains(document.activeElement))draw();
 };
 })();
